@@ -9,7 +9,7 @@
     /* Latar: merah + lukisan ayam (bg-red.webp), sandaran merah jika gambar tiada */
     body{background:#dc1f26 url('bg-red.webp') center top/cover fixed no-repeat}
     .pic-live{height:auto!important;aspect-ratio:16/9}
-@media(min-width:640px){.pic-live{width:12rem!important;align-self:flex-start}}
+    @media(min-width:640px){.pic-live{width:12rem!important;align-self:flex-start}}
     /* Animasi */
     @keyframes bump{0%{transform:scale(1)}30%{transform:scale(1.5) rotate(-12deg)}60%{transform:scale(.9) rotate(8deg)}100%{transform:scale(1)}}
     @keyframes pop{0%{transform:scale(1)}40%{transform:scale(.94)}70%{transform:scale(1.06)}100%{transform:scale(1)}}
@@ -46,36 +46,35 @@
       100%{transform:translateY(-110px) translateX(14px) scaleX(2.2);opacity:0}
     }
 
+    /* ===== Panel Maklumat & Bayaran ===== */
+    @keyframes sheetup{0%{transform:translateY(100%)}100%{transform:none}}
+    @keyframes fade{0%{opacity:0}100%{opacity:1}}
+    @keyframes fieldin{0%{opacity:0;transform:translateY(16px)}100%{opacity:1;transform:none}}
+    @keyframes fabglow{0%,100%{box-shadow:0 0 0 0 rgba(250,204,21,.7)}50%{box-shadow:0 0 0 10px rgba(250,204,21,0)}}
+    #sheet{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center}
+    #sheet.open{display:flex}
+    #sheet .bg{position:absolute;inset:0;background:rgba(0,0,0,.6);animation:fade .25s ease}
+    #sheet .panel{position:relative;max-height:92vh;overflow-y:auto;animation:sheetup .35s cubic-bezier(.2,.8,.2,1)}
+    @media(min-width:768px){#sheet{align-items:center}}
+    #sheet.open #form>*{animation:fieldin .4s ease both}
+    #sheet.open #form>*:nth-child(1){animation-delay:.10s}
+    #sheet.open #form>*:nth-child(2){animation-delay:.16s}
+    #sheet.open #form>*:nth-child(3){animation-delay:.22s}
+    #sheet.open #form>*:nth-child(4){animation-delay:.28s}
+    #sheet.open #form>*:nth-child(5){animation-delay:.34s}
+    #sheet.open #form>*:nth-child(6){animation-delay:.40s}
+    #sheet.open #form>*:nth-child(7){animation-delay:.46s}
+    #sheet.open #form>*:nth-child(8){animation-delay:.52s}
+    #sheet.open #form>*:nth-child(9){animation-delay:.58s}
+    #fab{animation:fabglow 1.8s ease infinite}
+    #toast{bottom:84px!important}
+
     @media (prefers-reduced-motion:reduce){
       .bump,.pop,.row-in,.box-in,#toast.show,.spark,.pic-live img{animation:none!important}
       .steam i{animation:none!important;opacity:0}
       #toast.show{opacity:1}
+      #sheet .bg,#sheet .panel,#sheet.open #form>*,#fab{animation:none!important}
     }
-    /* ===== Panel Bayaran ===== */
-@keyframes sheetup{0%{transform:translateY(100%)}100%{transform:none}}
-@keyframes fade{0%{opacity:0}100%{opacity:1}}
-@keyframes fieldin{0%{opacity:0;transform:translateY(16px)}100%{opacity:1;transform:none}}
-@keyframes fabglow{0%,100%{box-shadow:0 0 0 0 rgba(250,204,21,.7)}50%{box-shadow:0 0 0 10px rgba(250,204,21,0)}}
-#sheet{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center}
-#sheet.open{display:flex}
-#sheet .bg{position:absolute;inset:0;background:rgba(0,0,0,.6);animation:fade .25s ease}
-#sheet .panel{position:relative;max-height:92vh;overflow-y:auto;animation:sheetup .35s cubic-bezier(.2,.8,.2,1)}
-@media(min-width:768px){#sheet{align-items:center}}
-#sheet.open #form>*{animation:fieldin .4s ease both}
-#sheet.open #form>*:nth-child(1){animation-delay:.10s}
-#sheet.open #form>*:nth-child(2){animation-delay:.16s}
-#sheet.open #form>*:nth-child(3){animation-delay:.22s}
-#sheet.open #form>*:nth-child(4){animation-delay:.28s}
-#sheet.open #form>*:nth-child(5){animation-delay:.34s}
-#sheet.open #form>*:nth-child(6){animation-delay:.40s}
-#sheet.open #form>*:nth-child(7){animation-delay:.46s}
-#sheet.open #form>*:nth-child(8){animation-delay:.52s}
-#sheet.open #form>*:nth-child(9){animation-delay:.58s}
-#fab{animation:fabglow 1.8s ease infinite}
-#toast{bottom:84px!important}
-@media(prefers-reduced-motion:reduce){
-  #sheet .bg,#sheet .panel,#sheet.open #form>*,#fab{animation:none!important}
-}
   </style>
 </head>
 <body class="font-sans min-h-screen pb-20 text-gray-900">
@@ -85,7 +84,7 @@
       <h1 class="text-xl sm:text-2xl font-black italic text-yellow-300">👑 Broasted Chicken <span class="text-white">King</span></h1>
       <div class="flex items-center gap-3">
         <div id="langs" class="flex rounded-full overflow-hidden border-2 border-yellow-400 text-xs font-bold"></div>
-        <a href="#cart" class="relative text-2xl" id="cart-icon">🛒<span id="cart-count" class="absolute -top-2 -right-3 bg-yellow-400 text-red-800 font-bold text-xs px-2 py-0.5 rounded-full">0</span></a>
+        <a href="#cart" onclick="if(innerWidth<768){openSheet();return false}" class="relative text-2xl" id="cart-icon">🛒<span id="cart-count" class="absolute -top-2 -right-3 bg-yellow-400 text-red-800 font-bold text-xs px-2 py-0.5 rounded-full">0</span></a>
       </div>
     </div>
   </header>
@@ -102,7 +101,7 @@
 
     <section id="menu" class="md:col-span-2 space-y-4"></section>
 
-    <section id="cart" class="bg-white p-4 rounded-2xl shadow-xl border-4 border-yellow-400 h-fit sticky top-20">
+    <section id="cart" class="bg-white p-4 rounded-2xl shadow-xl border-4 border-yellow-400 h-fit md:sticky md:top-20 md:max-h-[calc(100vh-6rem)] md:overflow-y-auto">
       <h2 class="text-lg font-black text-red-700 border-b-2 border-yellow-400 pb-2 mb-3" data-t="cart"></h2>
       <div id="cart-items" class="space-y-2 text-sm max-h-60 overflow-y-auto"></div>
 
@@ -111,13 +110,31 @@
         <textarea id="order-note" rows="2" data-p="onotePh" class="w-full border rounded-lg p-2 text-sm"></textarea>
       </div>
 
-      <div class="border-t-2 border-yellow-400 mt-4 pt-3 space-y-2">
+      <div class="border-t-2 border-yellow-400 mt-4 pt-3 space-y-3">
         <div class="flex justify-between font-black text-base text-red-700">
           <span data-t="total"></span><span id="cart-total">RM 0.00</span>
         </div>
-        <div class="space-y-2 pt-2 text-sm">
-          <input id="c-name" type="text" data-p="name" class="w-full border rounded-lg p-2">
-          <input id="c-phone" type="tel" dir="ltr" data-p="phone" class="w-full border rounded-lg p-2">
+        <button id="next-btn" onclick="openSheet()" class="w-full bg-red-600 hover:bg-red-700 text-yellow-300 font-black py-3 rounded-full transition shadow" data-t="next"></button>
+      </div>
+    </section>
+  </main>
+
+  <button id="fab" onclick="openSheet()" class="hidden md:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[90] bg-red-600 text-yellow-300 font-black px-6 py-3 rounded-full border-2 border-yellow-400 whitespace-nowrap"></button>
+
+  <div id="sheet" role="dialog" aria-modal="true">
+    <div class="bg" onclick="closeSheet()"></div>
+    <div class="panel bg-white rounded-t-3xl md:rounded-3xl border-4 border-yellow-400 p-4 w-full max-w-md">
+      <div class="flex justify-between items-center border-b-2 border-yellow-400 pb-2 mb-3">
+        <h2 class="text-lg font-black text-red-700" data-t="checkout"></h2>
+        <button onclick="closeSheet()" class="text-2xl font-black text-red-700 px-2" aria-label="Close">✕</button>
+      </div>
+      <div id="form" class="space-y-2 text-sm">
+        <div class="flex justify-between font-black text-base text-red-700">
+          <span data-t="total"></span><span id="cart-total2">RM 0.00</span>
+        </div>
+        <input id="c-name" type="text" data-p="name" class="w-full border rounded-lg p-2">
+        <input id="c-phone" type="tel" dir="ltr" data-p="phone" class="w-full border rounded-lg p-2">
+        <div>
           <div class="flex gap-4 py-1 font-medium">
             <label class="flex items-center gap-1"><input type="radio" name="mode" value="Pickup" checked onchange="toggleMode()"> <span data-t="pickup"></span></label>
             <label class="flex items-center gap-1"><input type="radio" name="mode" value="Dine In" onchange="toggleMode()"> <span data-t="dine"></span></label>
@@ -130,18 +147,18 @@
             <label class="block text-xs text-gray-600 mb-1" data-t="pax"></label>
             <input id="c-pax" type="number" min="1" max="50" dir="ltr" data-p="paxPh" class="w-full border rounded-lg p-2">
           </div>
-          <div class="bg-yellow-100 border-2 border-yellow-400 rounded-lg p-2 text-xs text-red-900" data-t="imp"></div>
-          <select id="pay-method" onchange="togglePay()" class="w-full border rounded-lg p-2">
-            <option value="Transfer" data-t="transfer"></option>
-            <option value="QR" data-t="qr"></option>
-          </select>
-          <div id="pay-info" class="text-xs text-gray-700 bg-gray-50 border rounded-lg p-2"></div>
-          <button id="send-btn" onclick="submitOrder()" class="w-full bg-red-600 hover:bg-red-700 text-yellow-300 font-black py-3 rounded-full text-center mt-2 transition shadow" data-t="send"></button>
-          <div id="done-box" class="hidden bg-green-50 border border-green-400 rounded-lg p-3 text-sm text-green-900"></div>
         </div>
+        <div class="bg-yellow-100 border-2 border-yellow-400 rounded-lg p-2 text-xs text-red-900" data-t="imp"></div>
+        <select id="pay-method" onchange="togglePay()" class="w-full border rounded-lg p-2">
+          <option value="Transfer" data-t="transfer"></option>
+          <option value="QR" data-t="qr"></option>
+        </select>
+        <div id="pay-info" class="text-xs text-gray-700 bg-gray-50 border rounded-lg p-2"></div>
+        <button id="send-btn" onclick="submitOrder()" class="w-full bg-red-600 hover:bg-red-700 text-yellow-300 font-black py-3 rounded-full text-center mt-2 transition shadow" data-t="send"></button>
+        <div id="done-box" class="hidden bg-green-50 border border-green-400 rounded-lg p-3 text-sm text-green-900"></div>
       </div>
-    </section>
-  </main>
+    </div>
+  </div>
 
   <p class="text-center text-xs font-bold text-yellow-200 mt-6" data-t="sst"></p>
   <div id="toast" class="bg-yellow-300 text-red-800 font-black px-5 py-2 rounded-full shadow-xl border-2 border-red-700 text-sm whitespace-nowrap"></div>
@@ -151,7 +168,7 @@
     const PHONE = "60192993681";   // WhatsApp kedai (hanya untuk bukti bayaran / sandaran jika sistem gagal)
     const BANK_INFO = "Bank: Maybank\nNo Akaun: 562209639636\nNama: GOLDEN BROASTED CHIKEN SDN.BHD";
     const QR_IMAGE = "qr-payment.jpg";
-   const ORDERS_API = "https://script.google.com/macros/s/AKfycbwfiBE7jbpXhuq7Pypee09exzLHFtLWyZ2Oexo6hPGW9hDi1uwkgetPK7ankGDemTbbAg/exec";
+    const ORDERS_API = "https://script.google.com/macros/s/AKfycbwfiBE7jbpXhuq7Pypee09exzLHFtLWyZ2Oexo6hPGW9hDi1uwkgetPK7ankGDemTbbAg/exec"; // MESTI SAMA dengan admin.html
     const MAX_QTY = 99;
     const STATUSES = ['Menunggu bayaran', 'Dibayar', 'Siap'];
 
@@ -161,6 +178,7 @@
     // ================= TERJEMAHAN =================
     const T = {
       ms: { tag:"Ayam broasted rangup & juicy 🔥", cart:"Troli Pesanan", empty:"Troli anda masih kosong.", total:"Jumlah Keseluruhan:",
+        next:"Seterusnya: Isi Maklumat & Bayar →", checkout:"Maklumat & Pembayaran", viewSt:"Lihat status pesanan",
         onote:"Nota untuk keseluruhan pesanan (pilihan)", onotePh:"Cth: tak nak pedas...", name:"Nama anda", phone:"No. telefon (cth 0123456789)",
         pickup:"Pickup", dine:"Dine In", ptime:"Request masa pickup", pax:"Bilangan orang makan", paxPh:"Cth: 4",
         imp:"<b>Penting:</b> pesanan akan disediakan selepas pembayaran disahkan. Sila bayar dahulu selepas menekan Hantar Pesanan. No order anda ialah 4 digit terakhir no. telefon.",
@@ -181,6 +199,7 @@
         w:{chicken:"Ayam",burger:"Burger",sandwich:"Sandwich",shrimp:"Udang",fish:"Ikan"}, only:x=>`${x} sahaja`,
         base:(g,c)=>`Ayam, fries, roti, ${g} sos garlic, ${c} sos cocktail` },
       en: { tag:"Crispy & juicy broasted chicken 🔥", cart:"Your Order", empty:"Your cart is empty.", total:"Total:",
+        next:"Next: Details & Payment →", checkout:"Details & Payment", viewSt:"View order status",
         onote:"Note for the whole order (optional)", onotePh:"e.g. not spicy...", name:"Your name", phone:"Phone no. (e.g. 0123456789)",
         pickup:"Pickup", dine:"Dine In", ptime:"Requested pickup time", pax:"Number of diners", paxPh:"e.g. 4",
         imp:"<b>Important:</b> your order is prepared once payment is confirmed. Please pay after tapping Place Order. Your order no. is the last 4 digits of your phone number.",
@@ -201,6 +220,7 @@
         w:{chicken:"Chicken",burger:"Burger",sandwich:"Sandwich",shrimp:"Shrimp",fish:"Fish"}, only:x=>`${x} only`,
         base:(g,c)=>`Chicken, fries, bread, ${g} garlic sauce, ${c} cocktail sauce` },
       ar: { tag:"دجاج بروستد مقرمش وعصيري 🔥", cart:"سلة الطلب", empty:"سلتك فارغة.", total:"المجموع الكلي:",
+        next:"التالي: البيانات والدفع ←", checkout:"البيانات والدفع", viewSt:"عرض حالة الطلب",
         onote:"ملاحظة للطلب كاملاً (اختياري)", onotePh:"مثال: بدون حار...", name:"اسمك", phone:"رقم الهاتف (مثال 0123456789)",
         pickup:"استلام من المحل", dine:"تناول في المحل", ptime:"وقت الاستلام المطلوب", pax:"عدد الأشخاص", paxPh:"مثال: 4",
         imp:"<b>مهم:</b> يتم تحضير الطلب بعد تأكيد الدفع. يرجى الدفع بعد الضغط على إرسال الطلب. رقم طلبك هو آخر 4 أرقام من رقم هاتفك.",
@@ -413,7 +433,21 @@
       });
       box.innerHTML = html; lastAdded = null;
       $('cart-count').innerText = count; $('cart-total').innerText = `RM ${total.toFixed(2)}`;
+      $('cart-total2').innerText = `RM ${total.toFixed(2)}`;
+      const fab = $('fab'), isOpen = $('sheet').classList.contains('open');
+      if (isOpen || (!count && !cur)) fab.classList.add('hidden');
+      else { fab.classList.remove('hidden'); fab.textContent = count ? `🛒 ${count} • RM ${total.toFixed(2)} — ${T[lang].next}` : `📋 ${T[lang].viewSt}`; }
     }
+
+    // ---------- Panel Maklumat & Bayaran ----------
+    function openSheet() {
+      if (!cart.length && !cur) { alert(T[lang].aEmpty); return; }
+      $('sheet').classList.add('open'); document.body.style.overflow = 'hidden'; updateCartUI();
+    }
+    function closeSheet() {
+      $('sheet').classList.remove('open'); document.body.style.overflow = ''; updateCartUI();
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 
     function toggleMode() {
       const dine = document.querySelector('input[name="mode"]:checked').value === 'Dine In';
@@ -422,6 +456,7 @@
     function togglePay() {
       $('pay-info').innerHTML = $('pay-method').value === 'QR'
         ? `<img src="${esc(QR_IMAGE)}" alt="QR" class="w-52 max-w-full mx-auto rounded border">` : esc(BANK_INFO).replace(/\n/g, '<br>');
+      replay($('pay-info'), 'box-in');
     }
 
     // ---------- Hantar pesanan (terus ke Google Sheet, tiada WhatsApp) ----------
@@ -517,7 +552,7 @@
     try {
       const saved = JSON.parse(localStorage.getItem('bckLast') || 'null');
       if (saved && saved.id && Date.now() - saved.ts < 12 * 3600 * 1000 && saved.status !== 'Siap') {
-        cur = saved; cur.failed = false; renderDone(); startTrack(cur);
+        cur = saved; cur.failed = false; renderDone(); startTrack(cur); updateCartUI();
       }
     } catch (e) {}
   </script>
