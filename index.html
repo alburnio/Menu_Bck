@@ -123,11 +123,12 @@
 
   <script>
     // ================= TETAPAN (TUKAR DI SINI) =================
-    const PHONE = "60192993681";
+    const PHONE = "60192993681";   // WhatsApp kedai (hanya untuk bukti bayaran / sandaran jika sistem gagal)
     const BANK_INFO = "Bank: Maybank\nNo Akaun: 562209639636\nNama: GOLDEN BROASTED CHIKEN SDN.BHD";
     const QR_IMAGE = "qr-payment.jpg";
-    const ORDERS_API = "https://script.google.com/macros/s/AKfycbxnHzKt2f4DMORwPli5Flc1nBB8EpC7XIa2hw_8-JsUNs5O3pXyq0tzG6yK46P7VjTuew/exec"; // URL Google Apps Script (kosongkan jika belum ada)
+    const ORDERS_API = "https://script.google.com/macros/s/AKfycbxnHzKt2f4DMORwPli5Flc1nBB8EpC7XIa2hw_8-JsUNs5O3pXyq0tzG6yK46P7VjTuew/exec"; // MESTI SAMA dengan admin.html
     const MAX_QTY = 99;
+    const STATUSES = ['Menunggu bayaran', 'Dibayar', 'Siap'];
 
     const DR = [["Pepsi","بيبسي"],["7UP","سفن أب"],["F&N Orange","إف آند إن برتقال"],["F&N Strawberry","إف آند إن فراولة"],
       ["Mountain Dew","ماونتن ديو"],["Mineral Water","مياه معدنية","Air Mineral"],["Minute Maid Orange","مينت ميد برتقال"]];
@@ -137,51 +138,63 @@
       ms: { tag:"Ayam broasted rangup & juicy 🔥", cart:"Troli Pesanan", empty:"Troli anda masih kosong.", total:"Jumlah Keseluruhan:",
         onote:"Nota untuk keseluruhan pesanan (pilihan)", onotePh:"Cth: tak nak pedas...", name:"Nama anda", phone:"No. telefon (cth 0123456789)",
         pickup:"Pickup", dine:"Dine In", ptime:"Request masa pickup", pax:"Bilangan orang makan", paxPh:"Cth: 4",
-        imp:"<b>Penting:</b> pesanan hanya disahkan selepas pembayaran dibuat. Sila bayar dahulu, kemudian hantar bukti bayaran melalui WhatsApp. No order anda ialah 4 digit terakhir no. telefon.",
-        transfer:"Bayaran: Transfer Bank", qr:"Bayaran: QR", send:"Hantar Pesanan (WhatsApp)", add:"+ Tambah",
+        imp:"<b>Penting:</b> pesanan akan disediakan selepas pembayaran disahkan. Sila bayar dahulu selepas menekan Hantar Pesanan. No order anda ialah 4 digit terakhir no. telefon.",
+        transfer:"Bayaran: Transfer Bank", qr:"Bayaran: QR", send:"Hantar Pesanan", add:"+ Tambah",
         pickDrink:"-- Pilih air --", pickPart:"-- Pilih bahagian ayam --", inote:"Nota / permintaan (pilihan)", incl:"Termasuk:", air:"Air:", chooseAbove:"pilih satu di atas",
         sst:"Harga termasuk 6% SST", aEmpty:"Troli anda kosong!", aName:"Sila isi nama anda.", aPhone:"Sila isi no. telefon yang betul.",
         aTime:"Sila pilih masa pickup.", aPax:"Sila isi bilangan orang makan.", aDrink:"Sila pilih air untuk set ini.", aPart:"Sila pilih bahagian ayam.",
         partL:"Bahagian", noteL:"Nota", pepsiL:"Pepsi Large", payT:["Transfer Bank","QR"],
         qtyL:"Kuantiti", breadPick:"Pilihan roti:", breadL:"Roti", breads:["Roti Bun","Roti Arab (Arabic Bread)"], added:"ditambah ke troli",
+        sending:"Menghantar pesanan...", recv:"✔ Pesanan anda telah diterima", orderNoL:"No Order anda:",
+        st:["Menunggu pengesahan bayaran","Bayaran disahkan - pesanan sedang disediakan 🍳","Pesanan anda siap! Sila ambil 🎉"],
+        payNow:(t,p)=>`Sila bayar <b>RM ${t}</b> melalui ${p}. Letakkan No Order sebagai rujukan pembayaran.`,
+        proof:"Hantar bukti bayaran (WhatsApp)", stNote:"Status dikemas kini secara automatik di skrin ini.",
+        fail:"Pesanan belum dapat disahkan oleh sistem. Sila hantar pesanan anda melalui WhatsApp.", failBtn:"Hantar pesanan melalui WhatsApp",
         opt:{set:"Set (dengan minuman)",nodrink:"Tanpa minuman",alc:"A la carte",setb:"Set",price:"Harga"},
         parts:["Thigh & Drumstick","Chest & Wing"],
         cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",cheesy:"Cheesy Fries & Chicken",burger:"Burger",shrimp:"Shrimp",fish:"Fish",sandwich:"Sandwich"},
         w:{chicken:"Ayam",burger:"Burger",sandwich:"Sandwich",shrimp:"Udang",fish:"Ikan"}, only:x=>`${x} sahaja`,
-        base:(g,c)=>`Ayam, fries, roti, ${g} sos garlic, ${c} sos cocktail`,
-        done:(no,t,p)=>`<b>No Order anda: ${no}</b><br>Sila bayar <b>RM ${t}</b> melalui ${p} dan hantar bukti bayaran di WhatsApp. Pesanan disahkan selepas pembayaran diterima.` },
+        base:(g,c)=>`Ayam, fries, roti, ${g} sos garlic, ${c} sos cocktail` },
       en: { tag:"Crispy & juicy broasted chicken 🔥", cart:"Your Order", empty:"Your cart is empty.", total:"Total:",
         onote:"Note for the whole order (optional)", onotePh:"e.g. not spicy...", name:"Your name", phone:"Phone no. (e.g. 0123456789)",
         pickup:"Pickup", dine:"Dine In", ptime:"Requested pickup time", pax:"Number of diners", paxPh:"e.g. 4",
-        imp:"<b>Important:</b> your order is confirmed only after payment is made. Please pay first, then send the payment proof via WhatsApp. Your order no. is the last 4 digits of your phone number.",
-        transfer:"Payment: Bank Transfer", qr:"Payment: QR", send:"Send Order (WhatsApp)", add:"+ Add",
+        imp:"<b>Important:</b> your order is prepared once payment is confirmed. Please pay after tapping Place Order. Your order no. is the last 4 digits of your phone number.",
+        transfer:"Payment: Bank Transfer", qr:"Payment: QR", send:"Place Order", add:"+ Add",
         pickDrink:"-- Choose drink --", pickPart:"-- Choose chicken part --", inote:"Note / special request (optional)", incl:"Includes:", air:"Drink:", chooseAbove:"choose one above",
         sst:"Prices include 6% SST", aEmpty:"Your cart is empty!", aName:"Please enter your name.", aPhone:"Please enter a valid phone number.",
         aTime:"Please choose a pickup time.", aPax:"Please enter the number of diners.", aDrink:"Please choose a drink for this set.", aPart:"Please choose a chicken part.",
         partL:"Part", noteL:"Note", pepsiL:"Pepsi Large", payT:["Bank Transfer","QR"],
         qtyL:"Quantity", breadPick:"Bread choice:", breadL:"Bread", breads:["Bun","Arabic Bread"], added:"added to cart",
+        sending:"Sending your order...", recv:"✔ Your order has been received", orderNoL:"Your Order No:",
+        st:["Waiting for payment confirmation","Payment confirmed - your order is being prepared 🍳","Your order is ready! Please collect 🎉"],
+        payNow:(t,p)=>`Please pay <b>RM ${t}</b> by ${p}. Use your Order No as the payment reference.`,
+        proof:"Send payment proof (WhatsApp)", stNote:"Status updates automatically on this screen.",
+        fail:"The system could not confirm your order. Please send it via WhatsApp.", failBtn:"Send order via WhatsApp",
         opt:{set:"Set (with drink)",nodrink:"No drink",alc:"A la carte",setb:"Set",price:"Price"},
         parts:["Thigh & Drumstick","Chest & Wing"],
         cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",cheesy:"Cheesy Fries & Chicken",burger:"Burger",shrimp:"Shrimp",fish:"Fish",sandwich:"Sandwich"},
         w:{chicken:"Chicken",burger:"Burger",sandwich:"Sandwich",shrimp:"Shrimp",fish:"Fish"}, only:x=>`${x} only`,
-        base:(g,c)=>`Chicken, fries, bread, ${g} garlic sauce, ${c} cocktail sauce`,
-        done:(no,t,p)=>`<b>Your Order No: ${no}</b><br>Please pay <b>RM ${t}</b> by ${p} and send the payment proof via WhatsApp. Your order is confirmed once payment is received.` },
+        base:(g,c)=>`Chicken, fries, bread, ${g} garlic sauce, ${c} cocktail sauce` },
       ar: { tag:"دجاج بروستد مقرمش وعصيري 🔥", cart:"سلة الطلب", empty:"سلتك فارغة.", total:"المجموع الكلي:",
         onote:"ملاحظة للطلب كاملاً (اختياري)", onotePh:"مثال: بدون حار...", name:"اسمك", phone:"رقم الهاتف (مثال 0123456789)",
         pickup:"استلام من المحل", dine:"تناول في المحل", ptime:"وقت الاستلام المطلوب", pax:"عدد الأشخاص", paxPh:"مثال: 4",
-        imp:"<b>مهم:</b> يتم تأكيد الطلب بعد إتمام الدفع فقط. يرجى الدفع أولاً ثم إرسال إثبات الدفع عبر واتساب. رقم طلبك هو آخر 4 أرقام من رقم هاتفك.",
-        transfer:"الدفع: تحويل بنكي", qr:"الدفع: رمز QR", send:"إرسال الطلب (واتساب)", add:"+ أضف",
+        imp:"<b>مهم:</b> يتم تحضير الطلب بعد تأكيد الدفع. يرجى الدفع بعد الضغط على إرسال الطلب. رقم طلبك هو آخر 4 أرقام من رقم هاتفك.",
+        transfer:"الدفع: تحويل بنكي", qr:"الدفع: رمز QR", send:"إرسال الطلب", add:"+ أضف",
         pickDrink:"-- اختر المشروب --", pickPart:"-- اختر قطعة الدجاج --", inote:"ملاحظة / طلب خاص (اختياري)", incl:"يشمل:", air:"المشروب:", chooseAbove:"اختر واحداً أعلاه",
         sst:"الأسعار تشمل ضريبة المبيعات والخدمات 6%", aEmpty:"سلتك فارغة!", aName:"يرجى إدخال اسمك.", aPhone:"يرجى إدخال رقم هاتف صحيح.",
         aTime:"يرجى اختيار وقت الاستلام.", aPax:"يرجى إدخال عدد الأشخاص.", aDrink:"يرجى اختيار المشروب لهذه الوجبة.", aPart:"يرجى اختيار قطعة الدجاج.",
         partL:"القطعة", noteL:"ملاحظة", pepsiL:"بيبسي كبير", payT:["التحويل البنكي","رمز QR"],
         qtyL:"الكمية", breadPick:"اختيار الخبز:", breadL:"الخبز", breads:["خبز برجر (بن)","خبز عربي"], added:"أضيف إلى السلة",
+        sending:"جارٍ إرسال الطلب...", recv:"✔ تم استلام طلبك", orderNoL:"رقم طلبك:",
+        st:["بانتظار تأكيد الدفع","تم تأكيد الدفع - جارٍ تحضير طلبك 🍳","طلبك جاهز! يرجى الاستلام 🎉"],
+        payNow:(t,p)=>`يرجى دفع <b>RM ${t}</b> عن طريق ${p}. اكتب رقم الطلب كمرجع للدفع.`,
+        proof:"إرسال إثبات الدفع (واتساب)", stNote:"يتم تحديث الحالة تلقائياً على هذه الشاشة.",
+        fail:"لم يتمكن النظام من تأكيد طلبك. يرجى إرسال الطلب عبر واتساب.", failBtn:"إرسال الطلب عبر واتساب",
         opt:{set:"وجبة (مع مشروب)",nodrink:"بدون مشروب",alc:"منفرد",setb:"وجبة",price:"السعر"},
         parts:["فخذ وساق","صدر وجناح"],
         cats:{broasted:"دجاج بروستد",fillet:"فيليه الدجاج",rolls:"رولات مقلية",cheesy:"بطاطس بالجبن والدجاج",burger:"برجر",shrimp:"روبيان",fish:"سمك",sandwich:"ساندويتش"},
         w:{chicken:"الدجاج",burger:"برجر",sandwich:"ساندويتش",shrimp:"روبيان",fish:"سمك"}, only:x=>`${x} فقط`,
-        base:(g,c)=>`دجاج، بطاطس مقلية، خبز، ${g} صلصة ثوم، ${c} صلصة كوكتيل`,
-        done:(no,t,p)=>`<b>رقم طلبك: ${no}</b><br>يرجى دفع <b>RM ${t}</b> عن طريق ${p} وإرسال إثبات الدفع عبر واتساب. يتم تأكيد الطلب بعد استلام الدفع.` }
+        base:(g,c)=>`دجاج، بطاطس مقلية، خبز، ${g} صلصة ثوم، ${c} صلصة كوكتيل` }
     };
 
     // ================= DATA MENU =================
@@ -225,9 +238,13 @@
     // ================= KOD PAPARAN =================
     const $ = id => document.getElementById(id);
     const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const waUrl = m => `https://wa.me/${PHONE}?text=${encodeURIComponent(m)}`;
     const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     let lang = 'ms'; try { lang = localStorage.getItem('lang') || 'ms'; } catch (e) {}
     if (!T[lang]) lang = 'ms';
+    let cart = [], lastAdded = null;
+    let cur = null;          // pesanan terakhir yang dihantar (untuk papar status)
+    let submitting = false;
     const nm = it => lang === 'ar' ? it.a : it.n;
     const dname = (i, l) => l === 'ar' ? DR[i][1] : (l === 'ms' && DR[i][2]) || DR[i][0];
     const incText = (i, l) => !i ? '' : i[0] === 'chick' ? T[l].base(i[1], i[2]) : i[0] === 'item' ? T[l].w[i[1]] : T[l].only(T[l].w[i[1]]);
@@ -245,7 +262,7 @@
         `<button onclick="setLang('${c}')" class="px-3 py-1 ${c === l ? 'bg-yellow-400 text-red-800' : 'text-yellow-200'}">${t}</button>`).join('');
       document.querySelectorAll('[data-t]').forEach(e => e.innerHTML = T[l][e.dataset.t]);
       document.querySelectorAll('[data-p]').forEach(e => e.placeholder = T[l][e.dataset.p]);
-      renderMenu(); updateCartUI();
+      renderMenu(); updateCartUI(); renderDone();
     }
 
     function renderMenu() {
@@ -348,7 +365,6 @@
     }
 
     // ---------- Troli ----------
-    let cart = [], lastAdded = null;
     function changeQty(idx, d) {
       const c = cart[idx]; if (!c) return;
       c.qty += d; if (c.qty <= 0) cart.splice(idx, 1); else c.qty = Math.min(MAX_QTY, c.qty);
@@ -383,6 +399,7 @@
         ? `<img src="${esc(QR_IMAGE)}" alt="QR" class="w-52 max-w-full mx-auto rounded border">` : esc(BANK_INFO).replace(/\n/g, '<br>');
     }
 
+    // ---------- Hantar pesanan (terus ke Google Sheet, tiada WhatsApp) ----------
     function saveOrder(order) {
       if (ORDERS_API) {
         fetch(ORDERS_API, { method:'POST', mode:'no-cors', headers:{ 'Content-Type':'text/plain' }, body:JSON.stringify({ action:'add', order }) }).catch(() => {});
@@ -391,7 +408,54 @@
       }
     }
 
+    function persistCur() { try { localStorage.setItem('bckLast', JSON.stringify(cur)); } catch (e) {} }
+
+    // Semak status pesanan secara automatik (juga mengesahkan pesanan sudah sampai ke kedai)
+    function startTrack(c) {
+      if (!ORDERS_API) { c.status = 'Menunggu bayaran'; renderDone(); return; }
+      let tries = 0;
+      const tick = async () => {
+        if (cur !== c) return;                     // pesanan baru sudah menggantikan
+        try {
+          const r = await fetch(ORDERS_API + '?track=' + encodeURIComponent(c.id));
+          const d = await r.json();
+          if (d && d.status) { c.status = d.status; c.failed = false; persistCur(); }
+          else if (!c.status && ++tries >= 6) c.failed = true;
+        } catch (e) { if (!c.status && ++tries >= 6) c.failed = true; }
+        renderDone();
+        if (c.status === 'Siap') return;
+        setTimeout(tick, c.status ? 15000 : 3000);
+      };
+      tick();
+    }
+
+    function renderDone() {
+      const box = $('done-box');
+      if (!cur) { box.classList.add('hidden'); return; }
+      const t = T[lang], c = cur, st = c.status ? STATUSES.indexOf(c.status) : -1;
+      let h = '';
+      if (st < 0 && c.failed) {
+        h = `<p class="font-bold text-red-700">${t.fail}</p>
+          <a href="${waUrl(c.msg)}" target="_blank" rel="noopener" class="block text-center bg-green-600 text-white font-bold rounded-full py-2 mt-2">${t.failBtn}</a>`;
+      } else if (st < 0) {
+        h = `<p class="font-bold">⏳ ${t.sending}</p>`;
+      } else {
+        h = `<p class="font-bold text-green-800">${t.recv}</p>
+          <p class="text-lg mt-1"><b>${t.orderNoL} ${esc(c.orderNo)}</b></p>
+          <div class="flex gap-1 my-2" dir="ltr">${[0, 1, 2].map(i => `<div class="h-2 flex-1 rounded ${i <= st ? 'bg-green-600' : 'bg-gray-300'}"></div>`).join('')}</div>
+          <p class="font-bold">${t.st[st]}</p>`;
+        if (st === 0) {
+          const proof = `Payment proof for Order No: ${c.orderNo}\nName: ${c.name}\nAmount: RM ${c.total}\nPayment: ${T.en.payT[c.pi]}`;
+          h += `<p class="mt-2">${t.payNow(c.total, t.payT[c.pi])}</p>
+            <a href="${waUrl(proof)}" target="_blank" rel="noopener" class="block text-center bg-green-600 text-white font-bold rounded-full py-2 mt-2">${t.proof}</a>`;
+        }
+        if (st < 2) h += `<p class="text-xs text-gray-600 mt-2">${t.stNote}</p>`;
+      }
+      box.innerHTML = h; box.classList.remove('hidden');
+    }
+
     function submitOrder() {
+      if (submitting) return;
       const t = T[lang];
       if (!cart.length) { alert(t.aEmpty); return; }
       const name = $('c-name').value.trim(), phone = $('c-phone').value.replace(/\D/g, '');
@@ -401,24 +465,36 @@
       if (mode === 'Pickup') { const tm = $('c-time').value; if (!tm) { alert(t.aTime); return; } info = `Pickup time: ${tm}`; }
       else { const px = parseInt($('c-pax').value, 10); if (!px || px < 1) { alert(t.aPax); return; } info = `Diners: ${px}`; }
 
+      submitting = true; setTimeout(() => submitting = false, 4000);
       const pi = $('pay-method').value === 'QR' ? 1 : 0, payment = T.en.payT[pi];
       const orderNo = phone.slice(-4), note = $('order-note').value.trim();
-      // Mesej & rekod untuk kedai: semuanya dalam Bahasa Inggeris
+      const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8);
+      // Rekod untuk kedai: semuanya dalam Bahasa Inggeris
       const items = cart.map(c => ({ name: M[c.ci].items[c.ii].n, qty: c.qty, price: c.price, details: c.details.map(d => detailText(d, 'en')) }));
       const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+      // Mesej WhatsApp ini hanya digunakan jika sistem gagal menerima pesanan (sandaran)
       let msg = `Hi, I would like to place an order.\n*Order No: ${orderNo}*\nName: ${name}\nPhone: ${phone}\nType: ${mode} (${info})\nPayment: ${payment}\n\n`;
       items.forEach(i => { msg += `- ${i.name} x${i.qty} = RM ${(i.price * i.qty).toFixed(2)}\n`; i.details.forEach(d => msg += `   ${d}\n`); });
-      msg += `\n*Total: RM ${total.toFixed(2)}*`; if (note) msg += `\nNote: ${note}`; msg += `\n\nI will send the proof of payment.`;
+      msg += `\n*Total: RM ${total.toFixed(2)}*`; if (note) msg += `\nNote: ${note}`;
 
-      saveOrder({ orderNo, name, phone, mode, info, payment, note, total, items, status:'Menunggu bayaran', time:new Date().toISOString() });
-      const done = $('done-box');
-      done.classList.remove('hidden'); done.innerHTML = t.done(orderNo, total.toFixed(2), t.payT[pi]); replay(done, 'box-in');
+      saveOrder({ id, orderNo, name, phone, mode, info, payment, note, total, items, status:'Menunggu bayaran', time:new Date().toISOString() });
+      cur = { id, orderNo, name, total:total.toFixed(2), pi, msg, status:null, failed:false, ts:Date.now() };
+      persistCur(); renderDone(); startTrack(cur);
+      replay($('done-box'), 'box-in');
       const sb = $('send-btn').getBoundingClientRect(); replay($('send-btn'), 'pop'); sparkle(sb.left + sb.width / 2, sb.top + sb.height / 2);
-      window.open(`https://wa.me/${PHONE}?text=${encodeURIComponent(msg)}`, '_blank');
+      try { $('done-box').scrollIntoView({ behavior:'smooth', block:'center' }); } catch (e) {}
       cart = []; updateCartUI();
     }
 
     toggleMode(); togglePay(); setLang(lang);
+
+    // Sambung semula paparan status jika pelanggan buka semula halaman (dalam 12 jam)
+    try {
+      const saved = JSON.parse(localStorage.getItem('bckLast') || 'null');
+      if (saved && saved.id && Date.now() - saved.ts < 12 * 3600 * 1000 && saved.status !== 'Siap') {
+        cur = saved; cur.failed = false; renderDone(); startTrack(cur);
+      }
+    } catch (e) {}
   </script>
 </body>
 </html>
