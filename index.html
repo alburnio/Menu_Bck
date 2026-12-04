@@ -51,6 +51,31 @@
       .steam i{animation:none!important;opacity:0}
       #toast.show{opacity:1}
     }
+    /* ===== Panel Bayaran ===== */
+@keyframes sheetup{0%{transform:translateY(100%)}100%{transform:none}}
+@keyframes fade{0%{opacity:0}100%{opacity:1}}
+@keyframes fieldin{0%{opacity:0;transform:translateY(16px)}100%{opacity:1;transform:none}}
+@keyframes fabglow{0%,100%{box-shadow:0 0 0 0 rgba(250,204,21,.7)}50%{box-shadow:0 0 0 10px rgba(250,204,21,0)}}
+#sheet{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center}
+#sheet.open{display:flex}
+#sheet .bg{position:absolute;inset:0;background:rgba(0,0,0,.6);animation:fade .25s ease}
+#sheet .panel{position:relative;max-height:92vh;overflow-y:auto;animation:sheetup .35s cubic-bezier(.2,.8,.2,1)}
+@media(min-width:768px){#sheet{align-items:center}}
+#sheet.open #form>*{animation:fieldin .4s ease both}
+#sheet.open #form>*:nth-child(1){animation-delay:.10s}
+#sheet.open #form>*:nth-child(2){animation-delay:.16s}
+#sheet.open #form>*:nth-child(3){animation-delay:.22s}
+#sheet.open #form>*:nth-child(4){animation-delay:.28s}
+#sheet.open #form>*:nth-child(5){animation-delay:.34s}
+#sheet.open #form>*:nth-child(6){animation-delay:.40s}
+#sheet.open #form>*:nth-child(7){animation-delay:.46s}
+#sheet.open #form>*:nth-child(8){animation-delay:.52s}
+#sheet.open #form>*:nth-child(9){animation-delay:.58s}
+#fab{animation:fabglow 1.8s ease infinite}
+#toast{bottom:84px!important}
+@media(prefers-reduced-motion:reduce){
+  #sheet .bg,#sheet .panel,#sheet.open #form>*,#fab{animation:none!important}
+}
   </style>
 </head>
 <body class="font-sans min-h-screen pb-20 text-gray-900">
