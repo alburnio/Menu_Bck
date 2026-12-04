@@ -258,7 +258,7 @@
             : `<div class="w-full h-full flex items-center justify-center text-6xl">${cat.e}</div>${steam}`;
           return `
           <div id="card-${id}" class="bg-white rounded-2xl shadow-lg border-2 border-yellow-400 overflow-hidden flex flex-col sm:flex-row p-3 gap-3">
-            <div class="relative pic-live w-full sm:w-36 h-36 rounded-xl overflow-hidden flex-shrink-0 bg-gradient-to-br from-yellow-300 to-red-500">${pic}</div>
+            <div class="relative pic-live w-full sm:w-48 aspect-video sm:self-start rounded-xl overflow-hidden flex-shrink-0 bg-gradient-to-br from-yellow-300 to-red-500">${pic}</div>
             <div class="flex-1 flex flex-col gap-2">
               <h3 class="font-black text-red-700 text-lg leading-tight">${esc(nm(it))}</h3>
               ${it.parts ? `<select id="p-${id}" class="border rounded-lg px-2 py-2 text-sm w-full"><option value="">${t.pickPart}</option>${t.parts.map((p, pi) => `<option value="${pi}">${esc(p)}</option>`).join('')}</select>` : ''}
