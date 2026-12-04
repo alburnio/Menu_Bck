@@ -5,95 +5,169 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin - Pesanan</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes flash{0%,100%{background:#facc15}50%{background:#ef4444;color:#fff}}
+    .flash{animation:flash .8s ease infinite}
+  </style>
 </head>
 <body class="bg-gray-100 font-sans min-h-screen">
-  <header class="bg-gray-900 text-white p-4 flex justify-between items-center">
-    <h1 class="text-lg font-bold">Admin - Senarai Pesanan</h1>
-    <button onclick="load()" class="bg-gray-700 px-3 py-1 rounded text-sm">Muat semula</button>
+  <header class="bg-gray-900 text-white p-3 sticky top-0 z-40">
+    <div class="max-w-5xl mx-auto flex flex-wrap justify-between items-center gap-2">
+      <h1 class="text-lg font-bold">Pesanan <span id="role" class="ml-2 text-xs bg-yellow-400 text-gray-900 px-2 py-0.5 rounded-full"></span></h1>
+      <div class="flex gap-2">
+        <button id="snd" onclick="toggleSound()" class="bg-red-600 px-3 py-1 rounded text-sm">🔇 Aktifkan bunyi</button>
+        <button onclick="load()" class="bg-gray-700 px-3 py-1 rounded text-sm">Muat semula</button>
+      </div>
+    </div>
   </header>
 
+  <div id="alert" class="hidden flash text-center font-black text-lg p-3 text-gray-900"></div>
+
   <main class="max-w-5xl mx-auto p-4 space-y-3">
+    <div id="tabs" class="flex flex-wrap gap-2"></div>
     <input id="q" oninput="render()" placeholder="Cari nama / no telefon / no order" class="w-full border rounded-lg p-2 text-sm">
     <p id="msg" class="text-sm text-red-600"></p>
     <div id="list" class="space-y-3"></div>
   </main>
 
   <script>
-    // Letak URL Google Apps Script yang SAMA seperti dalam index.html.
-    // Jika kosong, hanya pesanan yang dibuat pada peranti/browser ini dipaparkan.
+    // URL Google Apps Script - mesti SAMA dengan yang dalam index.html
     const ORDERS_API = "https://script.google.com/macros/s/AKfycbyNf-5AXI9M89Yt9KbzCZrsrqaD_rANq1B5_D_7idkeqee2XTrjOLDANRWY6F0IX3nAyQ/exec";
+    const REFRESH_MS = 10000;
 
     const $ = id => document.getElementById(id);
     const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    let pin = sessionStorage.getItem('pin') || '';
-    let orders = [];
     const wa = p => (String(p).startsWith('0') ? '6' + p : String(p));
+    const COLORS = { 'Menunggu bayaran': 'bg-yellow-100 text-yellow-800', 'Dibayar': 'bg-green-100 text-green-800', 'Siap': 'bg-blue-100 text-blue-800' };
+    const TABS = {
+      owner: [['Menunggu bayaran', 'Menunggu bayaran'], ['Dibayar', 'Disediakan'], ['Siap', 'Siap (hari ini)'], ['', 'Semua']],
+      staff: [['Dibayar', 'Perlu disediakan'], ['Siap', 'Siap (hari ini)']]
+    };
 
+    let pin = sessionStorage.getItem('pin') || '', role = '', orders = [], tab = '', seen = null, soundOn = false, ac = null, hideT;
+
+    // ---------- Bunyi ----------
+    function beep() {
+      if (!soundOn || !ac) return;
+      [0, .35, .7].forEach(t => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'square'; o.frequency.value = 880; g.gain.value = .25;
+        o.connect(g); g.connect(ac.destination);
+        o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .25);
+      });
+    }
+    function toggleSound() {
+      soundOn = !soundOn;
+      if (soundOn) { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); beep(); }
+      $('snd').textContent = soundOn ? '🔔 Bunyi AKTIF' : '🔇 Aktifkan bunyi';
+      $('snd').className = (soundOn ? 'bg-green-600' : 'bg-red-600') + ' px-3 py-1 rounded text-sm';
+    }
+
+    // ---------- Pesanan baharu ----------
+    function detect() {
+      const cur = {}; orders.forEach(o => cur[o.id] = o.status);
+      if (seen) {
+        let n = 0;
+        orders.forEach(o => {
+          const was = seen[o.id];
+          // Pemilik: pesanan baharu masuk. Pekerja: pesanan baru disahkan bayar.
+          if (role === 'owner' ? was === undefined : (o.status === 'Dibayar' && was !== 'Dibayar')) n++;
+        });
+        if (n) notify(n);
+      }
+      seen = cur;
+    }
+    function notify(n) {
+      beep(); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
+      const a = $('alert');
+      a.textContent = (role === 'owner' ? '🔔 Pesanan baru masuk: ' : '🍳 Pesanan perlu disediakan: ') + n;
+      a.classList.remove('hidden');
+      clearTimeout(hideT); hideT = setTimeout(() => a.classList.add('hidden'), 20000);
+    }
+    $('alert').onclick = () => $('alert').classList.add('hidden');
+
+    // ---------- Data ----------
     async function load() {
       $('msg').textContent = '';
-      if (ORDERS_API) {
-        if (!pin) { pin = prompt('PIN admin:') || ''; sessionStorage.setItem('pin', pin); }
-        try {
-          const r = await fetch(ORDERS_API + '?pin=' + encodeURIComponent(pin));
-          const data = await r.json();
-          if (data && data.error === 'pin') {
-            sessionStorage.removeItem('pin'); pin = ''; orders = [];
-            $('msg').textContent = 'PIN salah. Tekan Muat semula dan taip PIN yang betul.';
-          } else { orders = data; }
-        } catch (e) { orders = []; $('msg').textContent = 'Gagal sambung ke pelayan: ' + e.message; }
-      } else {
-        try { orders = JSON.parse(localStorage.getItem('orders') || '[]'); } catch (e) { orders = []; }
-        orders.forEach((o, i) => { o.id = o.id || String(i); });
-      }
-      orders = orders.slice().reverse();
+      if (!pin) { pin = prompt('PIN:') || ''; sessionStorage.setItem('pin', pin); }
+      if (!pin) { $('msg').textContent = 'Sila masukkan PIN. Tekan Muat semula.'; return; }
+      try {
+        const r = await fetch(ORDERS_API + '?pin=' + encodeURIComponent(pin));
+        const d = await r.json();
+        if (d && d.error === 'pin') {
+          sessionStorage.removeItem('pin'); pin = ''; role = ''; orders = [];
+          $('msg').textContent = 'PIN salah (atau dikunci 10 minit). Tekan Muat semula dan taip PIN yang betul.';
+        } else {
+          role = d.role;
+          orders = (d.orders || []).slice().reverse();      // terbaru dahulu
+          if (role === 'staff') orders = orders.filter(o => o.status !== 'Menunggu bayaran');
+          detect();
+        }
+      } catch (e) { $('msg').textContent = 'Gagal sambung ke pelayan: ' + e.message; }
       render();
     }
 
     async function setStatus(id, status) {
-      if (ORDERS_API) {
-        await fetch(ORDERS_API, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' },
-          body: JSON.stringify({ action: 'status', pin, id, status }) });
-        setTimeout(load, 1500);
-      } else {
-        const all = JSON.parse(localStorage.getItem('orders') || '[]');
-        all.forEach((o, i) => { if (String(o.id || i) === id) o.status = status; });
-        localStorage.setItem('orders', JSON.stringify(all));
-        load();
-      }
+      const o = orders.find(x => x.id === id); if (o) { o.status = status; if (seen) seen[id] = status; render(); }
+      await fetch(ORDERS_API, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ action: 'status', pin, id, status }) });
+      setTimeout(load, 2500);
     }
 
+    // ---------- Paparan ----------
+    const ago = iso => {
+      const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+      return m < 1 ? 'baru sahaja' : m < 60 ? m + ' minit lalu' : Math.floor(m / 60) + 'j ' + (m % 60) + 'm lalu';
+    };
+    const isToday = iso => new Date(iso).toDateString() === new Date().toDateString();
+
     function render() {
+      $('role').textContent = role === 'owner' ? 'Pemilik' : role === 'staff' ? 'Pekerja' : '';
+      const tabs = TABS[role] || [];
+      if (!tabs.some(t => t[0] === tab)) tab = tabs.length ? tabs[0][0] : '';
+      const inTab = o => (!tab || o.status === tab) && (tab !== 'Siap' || isToday(o.time));
+      $('tabs').innerHTML = tabs.map(([v, label]) => {
+        const n = orders.filter(o => (!v || o.status === v) && (v !== 'Siap' || isToday(o.time))).length;
+        return `<button onclick="tab='${v}';render()" class="px-4 py-2 rounded-full font-bold text-sm ${v === tab ? 'bg-gray-900 text-white' : 'bg-white border'}">${label} (${n})</button>`;
+      }).join('');
+
       const q = $('q').value.trim().toLowerCase();
-      const colors = { 'Menunggu bayaran': 'bg-yellow-100 text-yellow-800', 'Dibayar': 'bg-green-100 text-green-800', 'Siap': 'bg-blue-100 text-blue-800' };
-      const rows = orders.filter(o => !q || [o.name, o.phone, o.orderNo].join(' ').toLowerCase().includes(q));
-      $('list').innerHTML = rows.length ? rows.map(o => `
+      let rows = orders.filter(o => inTab(o) && (!q || [o.name, o.phone, o.orderNo].join(' ').toLowerCase().includes(q)));
+      if (tab === 'Dibayar') rows = rows.slice().reverse();     // dapur: yang paling lama dahulu
+
+      $('list').innerHTML = rows.length ? rows.map(o => {
+        const id = esc(o.id), btn = (st, label, cls) => `<button onclick="setStatus('${id}','${st}')" class="${cls} px-4 py-2 rounded font-bold">${label}</button>`;
+        let actions = '';
+        if (role === 'owner') {
+          if (o.status === 'Menunggu bayaran') actions = btn('Dibayar', '✔ Sah bayaran', 'bg-green-600 text-white');
+          if (o.status === 'Dibayar') actions = btn('Siap', '✔ Siap', 'bg-blue-600 text-white') + btn('Menunggu bayaran', '↩ Belum bayar', 'bg-gray-200 text-gray-700');
+          if (o.status === 'Siap') actions = btn('Dibayar', '↩ Kembali disediakan', 'bg-gray-200 text-gray-700');
+        } else if (o.status === 'Dibayar') actions = btn('Siap', '✔ Siap', 'bg-blue-600 text-white text-lg px-8');
+        return `
         <div class="bg-white rounded-lg shadow border p-3 text-sm">
           <div class="flex flex-wrap justify-between gap-2">
             <div>
-              <span class="font-bold text-lg">#${esc(o.orderNo)}</span>
-              <span class="ml-2 font-medium">${esc(o.name)}</span>
-              <a class="ml-2 text-blue-600" href="https://wa.me/${esc(wa(o.phone))}" target="_blank">${esc(o.phone)}</a>
+              <span class="font-bold text-2xl">#${esc(o.orderNo)}</span>
+              <span class="ml-2 font-medium text-base">${esc(o.name)}</span>
+              ${role === 'owner' ? `<a class="ml-2 text-blue-600" href="https://wa.me/${esc(wa(o.phone))}" target="_blank">${esc(o.phone)}</a>` : ''}
             </div>
-            <span class="px-2 py-1 rounded text-xs font-bold ${colors[o.status] || ''}">${esc(o.status)}</span>
+            <span class="px-2 py-1 rounded text-xs font-bold h-fit ${COLORS[o.status] || ''}">${esc(o.status)}</span>
           </div>
-          <p class="text-gray-600 mt-1">${esc(o.mode)} - ${esc(o.info)} | Bayaran: ${esc(o.payment)} | ${new Date(o.time).toLocaleString('ms-MY')}</p>
-          <ul class="mt-2 list-disc ml-5">
-            ${o.items.map(i => `<li>${esc(i.name)} x${i.qty}<span class="text-gray-500"> ${i.details.map(esc).join(', ')}</span></li>`).join('')}
+          <p class="text-gray-600 mt-1"><b>${esc(o.mode)}</b> - ${esc(o.info)}${role === 'owner' ? ' | Bayaran: ' + esc(o.payment) : ''} | ${ago(o.time)}</p>
+          <ul class="mt-2 list-disc ml-5 text-base">
+            ${o.items.map(i => `<li><b>${esc(i.name)} x${i.qty}</b><span class="text-gray-500 text-sm"> ${(i.details || []).map(esc).join(', ')}</span></li>`).join('')}
           </ul>
-          ${o.note ? `<p class="mt-1 text-gray-700">Nota: ${esc(o.note)}</p>` : ''}
-          <div class="flex flex-wrap justify-between items-center mt-2 gap-2">
-            <b>RM ${Number(o.total).toFixed(2)}</b>
-            <div class="flex gap-2">
-              <button onclick="setStatus('${esc(o.id)}','Dibayar')" class="bg-green-600 text-white px-3 py-1 rounded">Sah bayaran</button>
-              <a href="https://wa.me/${esc(wa(o.phone))}?text=${encodeURIComponent('Bayaran diterima. No order anda: ' + o.orderNo + '. Terima kasih!')}" target="_blank" onclick="setStatus('${esc(o.id)}','Dibayar')" class="bg-emerald-700 text-white px-3 py-1 rounded">Sah &amp; hantar no order</a>
-              <button onclick="setStatus('${esc(o.id)}','Siap')" class="bg-blue-600 text-white px-3 py-1 rounded">Siap</button>
-            </div>
+          ${o.note ? `<p class="mt-1 text-red-700 font-bold">Nota: ${esc(o.note)}</p>` : ''}
+          <div class="flex flex-wrap justify-between items-center mt-3 gap-2">
+            ${role === 'owner' ? `<b class="text-lg">RM ${Number(o.total).toFixed(2)}</b>` : '<span></span>'}
+            <div class="flex gap-2">${actions}</div>
           </div>
-        </div>`).join('') : '<p class="text-gray-500">Tiada pesanan.</p>';
+        </div>`; }).join('') : '<p class="text-gray-500">Tiada pesanan.</p>';
     }
 
     load();
-    setInterval(load, 30000);
+    setInterval(() => { if (pin) load(); }, REFRESH_MS);
+    setInterval(() => { if (role) render(); }, 60000);   // kemas kini "x minit lalu"
   </script>
 </body>
 </html>
