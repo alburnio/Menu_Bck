@@ -47,7 +47,7 @@
           $('msg').textContent = 'PIN salah. Tekan Muat semula dan taip PIN yang betul.';
         } else { badPin = false; role = data.role || ''; orders = Array.isArray(data.orders) ? data.orders : []; }
       } catch (e) { $('msg').textContent = 'Gagal sambung ke pelayan: ' + e.message; }
-      orders = orders.slice().reverse();
+      } else { badPin = false; role = data.role || ''; orders = Array.isArray(data.orders) ? data.orders.slice().reverse() : []; }
       render();
     }
 
