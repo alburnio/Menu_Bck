@@ -171,6 +171,7 @@
     const ORDERS_API = "https://script.google.com/macros/s/AKfycbwfiBE7jbpXhuq7Pypee09exzLHFtLWyZ2Oexo6hPGW9hDi1uwkgetPK7ankGDemTbbAg/exec"; // MESTI SAMA dengan admin.html
     const MAX_QTY = 99;
     const STATUSES = ['Menunggu bayaran', 'Dibayar', 'Siap'];
+    const OPEN = "10:00", CLOSE = "22:00";
 
     const DR = [["Pepsi","بيبسي"],["7UP","سفن أب"],["F&N Orange","إف آند إن برتقال"],["F&N Strawberry","إف آند إن فراولة"],
       ["Mountain Dew","ماونتن ديو"],["Mineral Water","مياه معدنية","Air Mineral"],["Minute Maid Orange","مينت ميد برتقال"]];
@@ -259,10 +260,10 @@
         { n:"Broasted Chicken - Half (4 pcs)", a:"دجاج بروستد - نصف (4 قطع)", img:"set-4pcs.jpg", steam:1, o:copt(2,1,26.5,25,22) },
         { n:"Broasted Chicken - Whole (8 pcs)", a:"دجاج بروستد - كامل (8 قطع)", img:"set-8pcs.jpg", steam:1, o:copt(4,2,51,46.5,41,"L") }]},
       { c:"fillet", e:"🍗", items:[
-        { n:"Chicken Fillet (3 pcs)", a:"فيليه الدجاج (3 قطع)", o:copt(1,1,16,14.5,10.5) },
-        { n:"Chicken Fillet (5 pcs)", a:"فيليه الدجاج (5 قطع)", o:copt(2,1,21,19.5,17) }]},
+        { n:"Chicken Fillet (3 pcs)", a:"فيليه الدجاج (3 قطع)", img:"fillet-3pcs.webp", o:copt((1,1,16,14.5,10.5) },
+        { n:"Chicken Fillet (5 pcs)", aa:"فيليه الدجاج (5 قطع)", img:"fillet-5pcs.webp", o:copt((2,1,21,19.5,17) }]},
       { c:"rolls", e:"🌯", items:[
-        { n:"Pizza Roll", a:"رول البيتزا", o:P(10) }, { n:"Crispy Roll", a:"رول مقرمش", o:P(9) }]},
+                { n:"Pizza Roll", a:"رول البيتزا", img:"roll.webp", o:P(10) }, { n:"Crispy Roll", a:"رول مقرمش", img:"roll.webp", o:P(9) }]},
       { c:"cheesy", e:"🍟", items:[
         { n:"Cheesy Fries & Chicken - Small", a:"بطاطس بالجبن والدجاج - صغير", o:P(10) },
         { n:"Cheesy Fries & Chicken - Large", a:"بطاطس بالجبن والدجاج - كبير", o:P(18) }]},
@@ -521,7 +522,7 @@
       if (!name) { alert(t.aName); return; }
       if (phone.length < 9) { alert(t.aPhone); return; }
       const mode = document.querySelector('input[name="mode"]:checked').value; let info;
-      if (mode === 'Pickup') { const tm = $('c-time').value; if (!tm) { alert(t.aTime); return; } info = `Pickup time: ${tm}`; }
+      if (mode === 'Pickup') { const tm = $('c-time').value; if (!tm) { alert(t.aTime); return; } if (tm < OPEN || tm > CLOSE) { alert(`Pickup hours / Waktu pickup: ${OPEN} - ${CLOSE}`); return; } info = `Pickup time: ${tm}`; }
       else { const px = parseInt($('c-pax').value, 10); if (!px || px < 1) { alert(t.aPax); return; } info = `Diners: ${px}`; }
 
       submitting = true; setTimeout(() => submitting = false, 4000);
@@ -545,6 +546,7 @@
       cart = []; updateCartUI();
     }
 
+        $('c-time').min = OPEN; $('c-time').max = CLOSE;
     toggleMode(); togglePay(); setLang(lang);
 
     // Sambung semula paparan status jika pelanggan buka semula halaman (dalam 12 jam)
