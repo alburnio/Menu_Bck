@@ -45,8 +45,19 @@
         if (data && data.error === 'pin') {
           sessionStorage.removeItem('pin'); pin = ''; orders = []; badPin = true;
           $('msg').textContent = 'PIN salah. Tekan Muat semula dan taip PIN yang betul.';
-        } else { badPin = false; role = data.role || ''; orders = Array.isArray(data.orders) ? data.orders : []; }
+            try {
+        const r = await fetch(ORDERS_API + '?pin=' + encodeURIComponent(pin));
+        const data = await r.json();
+        if (data && data.error === 'pin') {
+          sessionStorage.removeItem('pin'); pin = ''; orders = []; badPin = true;
+          $('msg').textContent = 'PIN salah. Tekan Muat semula dan taip PIN yang betul.';
+        } else {
+          badPin = false; role = data.role || '';
+          orders = Array.isArray(data.orders) ? data.orders.slice().reverse() : [];
+        }
       } catch (e) { $('msg').textContent = 'Gagal sambung ke pelayan: ' + e.message; }
+      render();
+    }
       } else { badPin = false; role = data.role || ''; orders = Array.isArray(data.orders) ? data.orders.slice().reverse() : []; }
       render();
     }
