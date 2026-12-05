@@ -35,17 +35,9 @@
     async function load(manual) {
       if (badPin && !manual) return;            // jangan tanya PIN berulang kali secara automatik
       $('msg').textContent = '';
-      if (!pin || manual) {
-        if (!pin) { pin = prompt('PIN admin:') || ''; sessionStorage.setItem('pin', pin); }
-      }
+      if (!pin) { pin = prompt('PIN admin:') || ''; sessionStorage.setItem('pin', pin); }
       if (!pin) { $('msg').textContent = 'PIN diperlukan. Tekan Muat semula.'; return; }
       try {
-        const r = await fetch(ORDERS_API + '?pin=' + encodeURIComponent(pin));
-        const data = await r.json();
-        if (data && data.error === 'pin') {
-          sessionStorage.removeItem('pin'); pin = ''; orders = []; badPin = true;
-          $('msg').textContent = 'PIN salah. Tekan Muat semula dan taip PIN yang betul.';
-            try {
         const r = await fetch(ORDERS_API + '?pin=' + encodeURIComponent(pin));
         const data = await r.json();
         if (data && data.error === 'pin') {
@@ -56,9 +48,6 @@
           orders = Array.isArray(data.orders) ? data.orders.slice().reverse() : [];
         }
       } catch (e) { $('msg').textContent = 'Gagal sambung ke pelayan: ' + e.message; }
-      render();
-    }
-      } else { badPin = false; role = data.role || ''; orders = Array.isArray(data.orders) ? data.orders.slice().reverse() : []; }
       render();
     }
 
