@@ -8,8 +8,9 @@
   <style>
     /* Latar: merah + lukisan ayam (bg-red.webp), sandaran merah jika gambar tiada */
     body{background:#dc1f26 url('bg-red.webp') center top/cover fixed no-repeat}
-    .pic-live{height:auto!important;aspect-ratio:16/9}
-    @media(min-width:640px){.pic-live{width:12rem!important;align-self:flex-start}}
+    .pic-live{height:auto!important;aspect-ratio:1/1;width:6.5rem!important;align-self:flex-start;flex-shrink:0}
+@media(min-width:640px){.pic-live{width:8rem!important}}
+.nobar{scrollbar-width:none}.nobar::-webkit-scrollbar{display:none}
     /* Animasi */
     @keyframes bump{0%{transform:scale(1)}30%{transform:scale(1.5) rotate(-12deg)}60%{transform:scale(.9) rotate(8deg)}100%{transform:scale(1)}}
     @keyframes pop{0%{transform:scale(1)}40%{transform:scale(.94)}70%{transform:scale(1.06)}100%{transform:scale(1)}}
@@ -97,6 +98,9 @@
 
   <div class="text-yellow-200 text-center text-sm font-bold py-2 tracking-wide" data-t="tag"></div>
   <div id="closed-bar" class="hidden max-w-4xl mx-auto mx-4 bg-yellow-300 text-red-800 font-black text-center rounded-xl border-4 border-red-700 p-3 mb-2"></div>
+  <div id="catsbar" class="sticky z-40 bg-red-800/90 backdrop-blur border-b-2 border-yellow-400">
+  <nav id="cats" class="relative max-w-4xl mx-auto flex gap-2 overflow-x-auto nobar px-4 py-2"></nav>
+</div>
 
   <main class="max-w-4xl mx-auto p-4 grid grid-cols-1 md:grid-cols-3 gap-6">
 
@@ -351,49 +355,70 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
       renderMenu(); updateCartUI(); renderDone(); checkOpen();
     }
 
+        let activeCat = 0;
+
+    function renderCats() {
+      const bar = $('cats'), t = T[lang];
+      $('catsbar').style.top = document.querySelector('header').offsetHeight + 'px';
+      bar.innerHTML = M.map((cat, ci) => `<button onclick="setCat(${ci})" ${ci === activeCat ? 'data-active="1"' : ''} class="whitespace-nowrap px-3 py-1.5 rounded-full font-black text-sm border-2 transition ${ci === activeCat ? 'bg-yellow-400 text-red-800 border-yellow-400' : 'bg-red-900/70 text-yellow-200 border-yellow-400/40'}">${cat.e} ${esc(t.cats[cat.c])}</button>`).join('');
+      const a = bar.querySelector('[data-active]');
+      if (a) bar.scrollTo({ left: a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2, behavior:'smooth' });
+    }
+
+    function setCat(ci) {
+      activeCat = ci;
+      document.querySelectorAll('[data-cat]').forEach(e => e.classList.toggle('hidden', +e.dataset.cat !== ci));
+      renderCats();
+      const y = $('menu').getBoundingClientRect().top + window.scrollY - 130;
+      if (window.scrollY > y) window.scrollTo({ top: y, behavior:'smooth' });
+    }
+
     function renderMenu() {
       const t = T[lang];
       $('menu').innerHTML = M.map((cat, ci) => `
-        <h2 class="bg-yellow-400 text-red-700 font-black uppercase tracking-wide px-4 py-2 rounded-xl shadow border-b-4 border-red-900 mt-2">${cat.e} ${esc(t.cats[cat.c])}</h2>
+        <div data-cat="${ci}" class="${ci === activeCat ? '' : 'hidden'} space-y-3">
+        <h2 class="bg-yellow-400 text-red-700 font-black uppercase tracking-wide px-4 py-2 rounded-xl shadow border-b-4 border-red-900">${cat.e} ${esc(t.cats[cat.c])}</h2>
         ${cat.items.map((it, ii) => {
           const id = `${ci}-${ii}`;
           const steam = it.steam ? `<div class="steam"><i></i><i></i><i></i></div>` : '';
           const pic = it.img ? `<img src="${esc(it.img)}" alt="${esc(it.n)}" class="w-full h-full object-cover">${steam}`
-            : `<div class="w-full h-full flex items-center justify-center text-6xl">${cat.e}</div>${steam}`;
+            : `<div class="w-full h-full flex items-center justify-center text-4xl">${cat.e}</div>${steam}`;
           return `
-          <div id="card-${id}" class="bg-white rounded-2xl shadow-lg border-2 border-yellow-400 overflow-hidden flex flex-col sm:flex-row p-3 gap-3">
-            <div class="relative pic-live w-full sm:w-48 aspect-video sm:self-start rounded-xl overflow-hidden flex-shrink-0 bg-gradient-to-br from-yellow-300 to-red-500">${pic}</div>
-            <div class="flex-1 flex flex-col gap-2">
-              <h3 class="font-black text-red-700 text-lg leading-tight">${esc(nm(it))}</h3>
-              ${it.parts ? `<select id="p-${id}" class="border rounded-lg px-2 py-2 text-sm w-full"><option value="">${t.pickPart}</option>${t.parts.map((p, pi) => `<option value="${pi}">${esc(p)}</option>`).join('')}</select>` : ''}
-              <select id="o-${id}" onchange="refreshCard(${ci},${ii})" class="border rounded-lg px-2 py-2 text-sm w-full">${it.o.map((o, oi) => `<option value="${oi}">${esc(t.opt[o.k])} - RM ${o.price.toFixed(2)}</option>`).join('')}</select>
+          <div id="card-${id}" class="bg-white rounded-2xl shadow border-2 border-yellow-400 overflow-hidden flex flex-row p-2 sm:p-3 gap-3">
+            <div class="relative pic-live rounded-xl overflow-hidden bg-gradient-to-br from-yellow-300 to-red-500">${pic}</div>
+            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+              <h3 class="font-black text-red-700 text-base sm:text-lg leading-tight">${esc(nm(it))}</h3>
+              ${it.parts ? `<select id="p-${id}" class="border rounded-lg px-2 py-1.5 text-sm w-full"><option value="">${t.pickPart}</option>${t.parts.map((p, pi) => `<option value="${pi}">${esc(p)}</option>`).join('')}</select>` : ''}
+              <select id="o-${id}" onchange="refreshCard(${ci},${ii})" class="${it.o.length > 1 ? '' : 'hidden '}border rounded-lg px-2 py-1.5 text-sm w-full">${it.o.map((o, oi) => `<option value="${oi}">${esc(t.opt[o.k])} - RM ${o.price.toFixed(2)}</option>`).join('')}</select>
               <label id="bw-${id}" class="hidden items-center gap-2 text-sm font-medium text-gray-800">${t.breadPick}
-                <select id="b-${id}" class="border rounded-lg px-2 py-2 text-sm flex-1">${t.breads.map((b, bi) => `<option value="${bi}">${esc(b)}</option>`).join('')}</select>
+                <select id="b-${id}" class="border rounded-lg px-2 py-1.5 text-sm flex-1">${t.breads.map((b, bi) => `<option value="${bi}">${esc(b)}</option>`).join('')}</select>
               </label>
-              <select id="d-${id}" class="hidden border rounded-lg px-2 py-2 text-sm w-full"><option value="">${t.pickDrink}</option>${DR.map((d, di) => `<option value="${di}">${esc(dname(di, lang))}</option>`).join('')}</select>
-              <div id="inc-${id}" class="text-xs text-gray-700 bg-yellow-50 border border-yellow-300 rounded-md p-2"></div>
-              <input id="n-${id}" type="text" maxlength="120" placeholder="${esc(t.inote)}" class="border rounded-lg px-2 py-2 text-sm w-full">
-              <div class="flex flex-wrap justify-between items-center gap-2 mt-1">
-                <span id="price-${id}" class="bg-yellow-300 text-red-700 font-black text-lg px-3 py-0.5 rounded-full"></span>
+              <select id="d-${id}" class="hidden border rounded-lg px-2 py-1.5 text-sm w-full"><option value="">${t.pickDrink}</option>${DR.map((d, di) => `<option value="${di}">${esc(dname(di, lang))}</option>`).join('')}</select>
+              <div id="inc-${id}" class="text-xs text-gray-700 bg-yellow-50 border border-yellow-300 rounded-md p-1.5"></div>
+              <details class="text-xs text-gray-600"><summary class="cursor-pointer font-bold">✏️ ${esc(t.noteL)}</summary>
+                <input id="n-${id}" type="text" maxlength="120" placeholder="${esc(t.inote)}" class="mt-1 border rounded-lg px-2 py-1.5 text-sm w-full">
+              </details>
+              <div class="flex flex-wrap justify-between items-center gap-2 mt-auto">
+                <span id="price-${id}" class="bg-yellow-300 text-red-700 font-black text-base px-3 py-0.5 rounded-full"></span>
                 <div class="flex items-center gap-2">
                   <div class="flex items-center border-2 border-red-700 rounded-full overflow-hidden" dir="ltr" aria-label="${esc(t.qtyL)}">
-                    <button type="button" onclick="stepQty('${id}',-1)" class="w-8 h-9 font-black text-red-700 hover:bg-yellow-200 active:bg-yellow-300" aria-label="-">−</button>
-                    <input id="q-${id}" type="number" inputmode="numeric" min="1" max="${MAX_QTY}" value="1" onchange="stepQty('${id}',0)" class="w-10 h-9 text-center font-black text-red-700 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
-                    <button type="button" onclick="stepQty('${id}',1)" class="w-8 h-9 font-black text-red-700 hover:bg-yellow-200 active:bg-yellow-300" aria-label="+">+</button>
+                    <button type="button" onclick="stepQty('${id}',-1)" class="w-7 h-8 font-black text-red-700 hover:bg-yellow-200 active:bg-yellow-300" aria-label="-">−</button>
+                    <input id="q-${id}" type="number" inputmode="numeric" min="1" max="${MAX_QTY}" value="1" onchange="stepQty('${id}',0)" class="w-9 h-8 text-center font-black text-red-700 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
+                    <button type="button" onclick="stepQty('${id}',1)" class="w-7 h-8 font-black text-red-700 hover:bg-yellow-200 active:bg-yellow-300" aria-label="+">+</button>
                   </div>
-                  <button id="add-${id}" onclick="addFromMenu(${ci},${ii})" class="bg-red-600 hover:bg-red-700 text-yellow-300 font-black px-5 py-2 rounded-full text-sm transition shadow">${t.add}</button>
+                  <button id="add-${id}" onclick="addFromMenu(${ci},${ii})" class="bg-red-600 hover:bg-red-700 text-yellow-300 font-black px-4 py-1.5 rounded-full text-sm transition shadow">${t.add}</button>
                 </div>
               </div>
             </div>
-          </div>`; }).join('')}`).join('');
+          </div>`; }).join('')}
+        </div>`).join('');
       M.forEach((cat, ci) => cat.items.forEach((_, ii) => refreshCard(ci, ii)));
+      renderCats();
     }
-
     function stepQty(id, d) {
       const el = $(`q-${id}`); let v = (parseInt(el.value, 10) || 1) + d;
       el.value = Math.min(MAX_QTY, Math.max(1, v));
     }
-
     function refreshCard(ci, ii) {
       const t = T[lang], id = `${ci}-${ii}`, o = M[ci].items[ii].o[$(`o-${id}`).value];
       const dEl = $(`d-${id}`); let info = '';
