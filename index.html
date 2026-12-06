@@ -96,6 +96,7 @@
   </div>
 
   <div class="text-yellow-200 text-center text-sm font-bold py-2 tracking-wide" data-t="tag"></div>
+  <div id="closed-bar" class="hidden max-w-4xl mx-auto mx-4 bg-yellow-300 text-red-800 font-black text-center rounded-xl border-4 border-red-700 p-3 mb-2"></div>
 
   <main class="max-w-4xl mx-auto p-4 grid grid-cols-1 md:grid-cols-3 gap-6">
 
@@ -173,6 +174,22 @@
     const STATUSES = ['Menunggu bayaran', 'Dibayar', 'Siap'];
     const OPEN = "12:00", CLOSE = "22:00";           // waktu pickup
 const DINE_OPEN = "12:00", DINE_CLOSE = "21:45"; // waktu Dine In (pesanan diterima)
+    const ORDER_OPEN = "12:00", ORDER_CLOSE = "22:00"; // waktu terima order online
+const CLOSED_MSG = {
+  ms: "⛔ Kedai tutup untuk order online. Order dibuka 12:00 tengah hari - 10:00 malam.",
+  en: "⛔ Online ordering is closed. Orders open 12:00 noon - 10:00 PM.",
+  ar: "⛔ الطلب عبر الإنترنت مغلق. الطلبات من 12:00 ظهراً حتى 10:00 مساءً."
+};
+const klNow = () => new Date().toLocaleTimeString('en-GB', { timeZone:'Asia/Kuala_Lumpur', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+const isOpenNow = () => { const n = klNow(); return n >= ORDER_OPEN && n <= ORDER_CLOSE; };
+function checkOpen() {
+  const open = isOpenNow();
+  $('closed-bar').textContent = CLOSED_MSG[lang];
+  $('closed-bar').classList.toggle('hidden', open);
+  document.querySelectorAll('[id^="add-"], #send-btn, #next-btn, #fab').forEach(b => {
+    b.disabled = !open; b.style.opacity = open ? '' : '.45'; b.style.pointerEvents = open ? '' : 'none';
+  });
+}
 
     const DR = [["Pepsi","بيبسي"],["7UP","سفن أب"],["F&N Orange","إف آند إن برتقال"],["F&N Strawberry","إف آند إن فراولة"],
       ["Mountain Dew","ماونتن ديو"],["Mineral Water","مياه معدنية","Air Mineral"],["Minute Maid Orange","مينت ميد برتقال"]];
@@ -308,7 +325,7 @@ const DINE_OPEN = "12:00", DINE_CLOSE = "21:45"; // waktu Dine In (pesanan diter
         `<button onclick="setLang('${c}')" class="px-3 py-1 ${c === l ? 'bg-yellow-400 text-red-800' : 'text-yellow-200'}">${t}</button>`).join('');
       document.querySelectorAll('[data-t]').forEach(e => e.innerHTML = T[l][e.dataset.t]);
       document.querySelectorAll('[data-p]').forEach(e => e.placeholder = T[l][e.dataset.p]);
-      renderMenu(); updateCartUI(); renderDone();
+      renderMenu(); updateCartUI(); renderDone(); checkOpen();
     }
 
     function renderMenu() {
@@ -516,8 +533,9 @@ const DINE_OPEN = "12:00", DINE_CLOSE = "21:45"; // waktu Dine In (pesanan diter
     }
 
     function submitOrder() {
-      if (submitting) return;
-      const t = T[lang];
+     if (submitting) return;
+const t = T[lang];
+if (!isOpenNow()) { checkOpen(); alert(CLOSED_MSG[lang]); return; }
       if (!cart.length) { alert(t.aEmpty); return; }
       const name = $('c-name').value.trim(), phone = $('c-phone').value.replace(/\D/g, '');
       if (!name) { alert(t.aName); return; }
@@ -553,6 +571,7 @@ const DINE_OPEN = "12:00", DINE_CLOSE = "21:45"; // waktu Dine In (pesanan diter
 
         $('c-time').min = OPEN; $('c-time').max = CLOSE;
     toggleMode(); togglePay(); setLang(lang);
+      setInterval(checkOpen, 30000);
 
     // Sambung semula paparan status jika pelanggan buka semula halaman (dalam 12 jam)
     try {
