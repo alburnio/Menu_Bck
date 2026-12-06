@@ -222,8 +222,7 @@ function checkOpen() {
         fail:"Pesanan belum dapat disahkan oleh sistem. Sila hantar pesanan anda melalui WhatsApp.", failBtn:"Hantar pesanan melalui WhatsApp",
         opt:{set:"Set (dengan minuman)",nodrink:"Tanpa minuman",alc:"A la carte",setb:"Set",price:"Harga"},
         parts:["Thigh & Drumstick","Chest & Wing"],
-        cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",cheesy:"Cheesy Fries & Chicken",burger:"Burger",shrimp:"Shrimp",fish:"Fish",sandwich:"Sandwich"},
-        w:{chicken:"Ayam",burger:"Burger",sandwich:"Sandwich",shrimp:"Udang",fish:"Ikan"}, only:x=>`${x} sahaja`,
+cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",cheesy:"Cheesy Fries & Chicken",burger:"Burger",shrimp:"Shrimp",fish:"Fish",sandwich:"Sandwich",sides:"Side Orders",drinks:"Minuman Sejuk"},        w:{chicken:"Ayam",burger:"Burger",sandwich:"Sandwich",shrimp:"Udang",fish:"Ikan"}, only:x=>`${x} sahaja`,
         base:(g,c)=>`Ayam, fries, roti, ${g} sos garlic, ${c} sos cocktail` },
       en: { tag:"Crispy & juicy broasted chicken 🔥", cart:"Your Order", empty:"Your cart is empty.", total:"Total:",
         next:"Next: Details & Payment →", checkout:"Details & Payment", viewSt:"View order status",
@@ -243,8 +242,7 @@ function checkOpen() {
         fail:"The system could not confirm your order. Please send it via WhatsApp.", failBtn:"Send order via WhatsApp",
         opt:{set:"Set (with drink)",nodrink:"No drink",alc:"A la carte",setb:"Set",price:"Price"},
         parts:["Thigh & Drumstick","Chest & Wing"],
-        cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",cheesy:"Cheesy Fries & Chicken",burger:"Burger",shrimp:"Shrimp",fish:"Fish",sandwich:"Sandwich"},
-        w:{chicken:"Chicken",burger:"Burger",sandwich:"Sandwich",shrimp:"Shrimp",fish:"Fish"}, only:x=>`${x} only`,
+cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",cheesy:"Cheesy Fries & Chicken",burger:"Burger",shrimp:"Shrimp",fish:"Fish",sandwich:"Sandwich",sides:"Side Orders",drinks:"Cold Beverages"},        w:{chicken:"Chicken",burger:"Burger",sandwich:"Sandwich",shrimp:"Shrimp",fish:"Fish"}, only:x=>`${x} only`,
         base:(g,c)=>`Chicken, fries, bread, ${g} garlic sauce, ${c} cocktail sauce` },
       ar: { tag:"دجاج بروستد مقرمش وعصيري 🔥", cart:"سلة الطلب", empty:"سلتك فارغة.", total:"المجموع الكلي:",
         next:"التالي: البيانات والدفع ←", checkout:"البيانات والدفع", viewSt:"عرض حالة الطلب",
@@ -264,7 +262,7 @@ function checkOpen() {
         fail:"لم يتمكن النظام من تأكيد طلبك. يرجى إرسال الطلب عبر واتساب.", failBtn:"إرسال الطلب عبر واتساب",
         opt:{set:"وجبة (مع مشروب)",nodrink:"بدون مشروب",alc:"منفرد",setb:"وجبة",price:"السعر"},
         parts:["فخذ وساق","صدر وجناح"],
-        cats:{broasted:"دجاج بروستد",fillet:"فيليه الدجاج",rolls:"رولات مقلية",cheesy:"بطاطس بالجبن والدجاج",burger:"برجر",shrimp:"روبيان",fish:"سمك",sandwich:"ساندويتش"},
+        cats:{broasted:"دجاج بروستد",fillet:"فيليه الدجاج",rolls:"رولات مقلية",cheesy:"بطاطس بالجبن والدجاج",burger:"برجر",shrimp:"روبيان",fish:"سمك",sandwich:"ساندويتش",sides:"أطباق جانبية",drinks:"مشروبات باردة"},
         w:{chicken:"الدجاج",burger:"برجر",sandwich:"ساندويتش",shrimp:"روبيان",fish:"سمك"}, only:x=>`${x} فقط`,
         base:(g,c)=>`دجاج، بطاطس مقلية، خبز، ${g} صلصة ثوم، ${c} صلصة كوكتيل` }
     };
@@ -291,8 +289,8 @@ function checkOpen() {
       { c:"rolls", e:"🌯", items:[
                 { n:"Pizza Roll", a:"رول البيتزا", img:"roll.webp", o:P(10) }, { n:"Crispy Roll", a:"رول مقرمش", img:"roll.webp", o:P(9) }]},
       { c:"cheesy", e:"🍟", items:[
-        { n:"Cheesy Fries & Chicken - Small", a:"بطاطس بالجبن والدجاج - صغير", o:P(10) },
-        { n:"Cheesy Fries & Chicken - Large", a:"بطاطس بالجبن والدجاج - كبير", o:P(18) }]},
+        { n:"Cheesy Fries & Chicken - Small", a:"بطاطس بالجبن والدجاج - صغير", img:"cheesy-small.jpg", o:P(10) },
+{ n:"Cheesy Fries & Chicken - Large", a:"بطاطس بالجبن والدجاج - كبير", img:"cheesy-large.jpg", o:P(18) }]},
       { c:"burger", e:"🍔", items:[
         { n:"BCK Burger", a:"برجر BCK", o:o2("burger",14.5,10) },
         { n:"Fillet Burger", a:"برجر فيليه", o:o2("burger",14.5,10) },
@@ -304,8 +302,25 @@ function checkOpen() {
       { c:"sandwich", e:"🥪", items:[
         { n:"Sandwich Chicken", a:"ساندويتش دجاج", img:"sandwich.jpg", o:o2("sandwich",16,10) },
         { n:"Sandwich Fish", a:"ساندويتش سمك", img:"sandwich.jpg", o:o2("sandwich",16.5,11.5) },
-       { n:"Sandwich Shrimp", a:"ساندويتش روبيان", o:o2("sandwich",17.5,12.5) }]}];
-  
+       { n:"Sandwich Shrimp", a:"ساندويتش روبيان", o:o2("sandwich",17.5,12.5) }]},
+      { c:"sides", e:"🍽️", items:[
+        { n:"French Fries", a:"بطاطس مقلية", o:P(7) },
+        { n:"Bread", a:"خبز", o:P(1) },
+        { n:"Chicken Popcorn", a:"دجاج بوشار", o:P(7) },
+        { n:"Garlic Sauce", a:"صلصة ثوم", o:P(1) },
+        { n:"Cocktail Sauce", a:"صلصة كوكتيل", o:P(1) },
+        { n:"Basbosa", a:"بسبوسة", o:P(3.5) },
+        { n:"Humus", a:"حمص", o:P(8) },
+        { n:"Rice", a:"أرز", o:P(7) }]},
+      { c:"drinks", e:"🥤", items:[
+        { n:"Pepsi", a:"بيبسي", o:P(3.5) },
+        { n:"7UP", a:"سفن أب", o:P(3.5) },
+        { n:"F&N Orange", a:"إف آند إن برتقال", o:P(3.5) },
+        { n:"F&N Strawberry", a:"إف آند إن فراولة", o:P(3.5) },
+        { n:"Mountain Dew", a:"ماونتن ديو", o:P(3.5) },
+        { n:"3 Seasons Ice Lemon Tea", a:"شاي ليمون مثلج 3 سيزنز", o:P(3.5) },
+        { n:"Soft Drink 1.5L", a:"مشروب غازي 1.5 لتر", o:P(7) },
+        { n:"Mineral Water", a:"مياه معدنية", o:P(2) }]}];  
     // ================= KOD PAPARAN =================
     const $ = id => document.getElementById(id);
     const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
