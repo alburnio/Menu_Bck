@@ -171,7 +171,8 @@
     const ORDERS_API = "https://script.google.com/macros/s/AKfycbwfiBE7jbpXhuq7Pypee09exzLHFtLWyZ2Oexo6hPGW9hDi1uwkgetPK7ankGDemTbbAg/exec"; // MESTI SAMA dengan admin.html
     const MAX_QTY = 99;
     const STATUSES = ['Menunggu bayaran', 'Dibayar', 'Siap'];
-    const OPEN = "10:00", CLOSE = "22:00";
+    const OPEN = "12:00", CLOSE = "22:00";           // waktu pickup
+const DINE_OPEN = "12:00", DINE_CLOSE = "21:45"; // waktu Dine In (pesanan diterima)
 
     const DR = [["Pepsi","بيبسي"],["7UP","سفن أب"],["F&N Orange","إف آند إن برتقال"],["F&N Strawberry","إف آند إن فراولة"],
       ["Mountain Dew","ماونتن ديو"],["Mineral Water","مياه معدنية","Air Mineral"],["Minute Maid Orange","مينت ميد برتقال"]];
@@ -523,7 +524,11 @@
       if (phone.length < 9) { alert(t.aPhone); return; }
       const mode = document.querySelector('input[name="mode"]:checked').value; let info;
       if (mode === 'Pickup') { const tm = $('c-time').value; if (!tm) { alert(t.aTime); return; } if (tm < OPEN || tm > CLOSE) { alert(`Pickup hours / Waktu pickup: ${OPEN} - ${CLOSE}`); return; } info = `Pickup time: ${tm}`; }
-      else { const px = parseInt($('c-pax').value, 10); if (!px || px < 1) { alert(t.aPax); return; } info = `Diners: ${px}`; }
+      else {
+  const nowKL = new Date().toLocaleTimeString('en-GB', { timeZone:'Asia/Kuala_Lumpur', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+  if (nowKL < DINE_OPEN || nowKL > DINE_CLOSE) { alert(`Dine In hanya 12:00 tengah hari - 9:45 malam / Dine In only ${DINE_OPEN} - ${DINE_CLOSE}`); return; }
+  const px = parseInt($('c-pax').value, 10); if (!px || px < 1) { alert(t.aPax); return; } info = `Diners: ${px}`;
+}
 
       submitting = true; setTimeout(() => submitting = false, 4000);
       const pi = $('pay-method').value === 'QR' ? 1 : 0, payment = T.en.payT[pi];
