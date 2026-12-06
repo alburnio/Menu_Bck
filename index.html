@@ -175,6 +175,14 @@
     const OPEN = "12:00", CLOSE = "22:00";           // waktu pickup
 const DINE_OPEN = "12:00", DINE_CLOSE = "21:45"; // waktu Dine In (pesanan diterima)
     const ORDER_OPEN = "12:00", ORDER_CLOSE = "22:00"; // waktu terima order online
+    const MIN_PREP = 30; // minit minimum untuk sedia pesanan pickup
+const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+const addMin = (s, n) => { const v = toMin(s) + n; return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); };
+const PREP_MSG = {
+  ms: m => `Masa pickup paling awal ialah ${m} (perlu masa sedia ${MIN_PREP} minit). Sila pilih masa lain.`,
+  en: m => `Earliest pickup time is ${m} (${MIN_PREP} minutes preparation needed). Please choose a later time.`,
+  ar: m => `أقرب وقت استلام هو ${m} (نحتاج ${MIN_PREP} دقيقة للتحضير). يرجى اختيار وقت لاحق.`
+};
 const CLOSED_MSG = {
   ms: "⛔ Kedai tutup untuk order online. Order dibuka 12:00 tengah hari - 10:00 malam.",
   en: "⛔ Online ordering is closed. Orders open 12:00 noon - 10:00 PM.",
@@ -541,8 +549,13 @@ if (!isOpenNow()) { checkOpen(); alert(CLOSED_MSG[lang]); return; }
       if (!name) { alert(t.aName); return; }
       if (phone.length < 9) { alert(t.aPhone); return; }
       const mode = document.querySelector('input[name="mode"]:checked').value; let info;
-      if (mode === 'Pickup') { const tm = $('c-time').value; if (!tm) { alert(t.aTime); return; } if (tm < OPEN || tm > CLOSE) { alert(`Pickup hours / Waktu pickup: ${OPEN} - ${CLOSE}`); return; } info = `Pickup time: ${tm}`; }
-      else {
+if (mode === 'Pickup') {
+  const tm = $('c-time').value; if (!tm) { alert(t.aTime); return; }
+  if (tm < OPEN || tm > CLOSE) { alert(`Pickup hours / Waktu pickup: ${OPEN} - ${CLOSE}`); return; }
+  const earliest = addMin(klNow(), MIN_PREP);
+  if (toMin(tm) < toMin(earliest)) { alert(PREP_MSG[lang](earliest)); return; }
+  info = `Pickup time: ${tm}`;
+}      else {
   const nowKL = new Date().toLocaleTimeString('en-GB', { timeZone:'Asia/Kuala_Lumpur', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
   if (nowKL < DINE_OPEN || nowKL > DINE_CLOSE) { alert(`Dine In hanya 12:00 tengah hari - 9:45 malam / Dine In only ${DINE_OPEN} - ${DINE_CLOSE}`); return; }
   const px = parseInt($('c-pax').value, 10); if (!px || px < 1) { alert(t.aPax); return; } info = `Diners: ${px}`;
