@@ -187,11 +187,12 @@ const PREP_MSG = {
   en: m => `Earliest pickup time is ${m} (${MIN_PREP} minutes preparation needed). Please choose a later time.`,
   ar: m => `أقرب وقت استلام هو ${m} (نحتاج ${MIN_PREP} دقيقة للتحضير). يرجى اختيار وقت لاحق.`
 };
-const CLOSED_MSG = {const QR_TXT = {
-  ms: ["QR untuk pekerja scan", "Screenshot skrin ini. Tunjuk QR ini (atau sebut No Order) semasa ambil pesanan. Orang lain boleh ambil bagbagi pihak anda dengan QR ini."],
+const QR_TXT = {
+  ms: ["QR untuk pekerja scan", "Screenshot skrin ini. Tunjuk QR ini (atau sebut No Order) semasa ambil pesanan. Orang lain boleh ambil bagi pihak anda dengan QR ini."],
   en: ["QR for staff to scan", "Screenshot this screen. Show this QR (or say your Order No) when collecting. Someone else can collect for you using this QR."],
   ar: ["رمز QR ليقوم الموظف بمسحه", "التقط صورة لهذه الشاشة. أظهر الرمز (أو اذكر رقم الطلب) عند الاستلام. يمكن لشخص آخر الاستلام نيابةً عنك بهذا الرمز."]
 };
+const CLOSED_MSG = {
   ms: "⛔ Kedai tutup untuk order online. Order dibuka 12:00 tengah hari - 10:00 malam.",
   en: "⛔ Online ordering is closed. Orders open 12:00 noon - 10:00 PM.",
   ar: "⛔ الطلب عبر الإنترنت مغلق. الطلبات من 12:00 ظهراً حتى 10:00 مساءً."
@@ -646,7 +647,7 @@ if (mode === 'Pickup') {
     // Sambung semula paparan status jika pelanggan buka semula halaman (dalam 12 jam)
     try {
       const saved = JSON.parse(localStorage.getItem('bckLast') || 'null');
-      if (saved && saved.id && Date.now() - saved.ts < 12 * 3600 * 1000 && saved.status !== 'Siap') {
+      if (saved && saved.id && Date.now() - saved.ts < 12 * 3600 * 1000) {
         cur = saved; cur.failed = false; renderDone(); startTrack(cur); updateCartUI();
       }
     } catch (e) {}
