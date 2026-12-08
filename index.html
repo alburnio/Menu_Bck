@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Broasted Chicken King</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     /* Latar: merah + lukisan ayam (bg-red.webp), sandaran merah jika gambar tiada */
     body{background:#dc1f26 url('bg-red.webp') center top/cover fixed no-repeat}
@@ -187,7 +187,11 @@ const PREP_MSG = {
   en: m => `Earliest pickup time is ${m} (${MIN_PREP} minutes preparation needed). Please choose a later time.`,
   ar: m => `أقرب وقت استلام هو ${m} (نحتاج ${MIN_PREP} دقيقة للتحضير). يرجى اختيار وقت لاحق.`
 };
-const CLOSED_MSG = {
+const CLOSED_MSG = {const QR_TXT = {
+  ms: ["QR untuk pekerja scan", "Screenshot skrin ini. Tunjuk QR ini (atau sebut No Order) semasa ambil pesanan. Orang lain boleh ambil bagbagi pihak anda dengan QR ini."],
+  en: ["QR for staff to scan", "Screenshot this screen. Show this QR (or say your Order No) when collecting. Someone else can collect for you using this QR."],
+  ar: ["رمز QR ليقوم الموظف بمسحه", "التقط صورة لهذه الشاشة. أظهر الرمز (أو اذكر رقم الطلب) عند الاستلام. يمكن لشخص آخر الاستلام نيابةً عنك بهذا الرمز."]
+};
   ms: "⛔ Kedai tutup untuk order online. Order dibuka 12:00 tengah hari - 10:00 malam.",
   en: "⛔ Online ordering is closed. Orders open 12:00 noon - 10:00 PM.",
   ar: "⛔ الطلب عبر الإنترنت مغلق. الطلبات من 12:00 ظهراً حتى 10:00 مساءً."
@@ -568,6 +572,11 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
       } else {
         h = `<p class="font-bold text-green-800">${t.recv}</p>
           <p class="text-lg mt-1"><b>${t.orderNoL} ${esc(c.orderNo)}</b></p>
+          <div class="bg-white border-2 border-red-700 rounded-lg p-2 mt-2 text-center">
+  <p class="font-black text-red-700 text-xs">${QR_TXT[lang][0]}</p>
+  <div id="order-qr" class="flex justify-center my-2"></div>
+  <p class="text-xs text-gray-600">${QR_TXT[lang][1]}</p>
+</div>
           <div class="flex gap-1 my-2" dir="ltr">${[0, 1, 2].map(i => `<div class="h-2 flex-1 rounded ${i <= st ? 'bg-green-600' : 'bg-gray-300'}"></div>`).join('')}</div>
           <p class="font-bold">${t.st[st]}</p>`;
         if (st === 0) {
@@ -578,6 +587,14 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
         if (st < 2) h += `<p class="text-xs text-gray-600 mt-2">${t.stNote}</p>`;
       }
       box.innerHTML = h; box.classList.remove('hidden');
+const qb = $('order-qr');
+if (qb && typeof QRCode !== 'undefined') {
+  qb.innerHTML = '';
+  new QRCode(qb, {
+    text: new URL('admin.html?order=' + encodeURIComponent(c.id), location.href).href,
+    width: 176, height: 176, correctLevel: QRCode.CorrectLevel.M
+  });
+}
     }
 
     function submitOrder() {
