@@ -27,7 +27,7 @@
     const $ = id => document.getElementById(id);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     let pin = sessionStorage.getItem('pin') || '';
-    let orders = [];
+    let orders = [];const focusId = new URLSearchParams(location.search).get('order') || '';
     let badPin = false;
     let role = '';
     const wa = p => (String(p).startsWith('0') ? '6' + p : String(p));
@@ -61,7 +61,8 @@
       document.body.classList.toggle('staff', role !== 'owner');
       const q = $('q').value.trim().toLowerCase();
       const colors = { 'Menunggu bayaran': 'bg-yellow-100 text-yellow-800', 'Dibayar': 'bg-green-100 text-green-800', 'Siap': 'bg-blue-100 text-blue-800' };
-      const rows = orders.filter(o => !q || [o.name, o.phone, o.orderNo].join(' ').toLowerCase().includes(q));
+      const rows = orders.filter(o => focusId ? o.id === focusId
+  : (!q || [o.name, o.phone, o.orderNo].join(' ').toLowerCase().includes(q)));
       $('list').innerHTML = rows.length ? rows.map(o => `
         <div class="bg-white rounded-lg shadow border p-3 text-sm">
           <div class="flex flex-wrap justify-between gap-2">
@@ -85,7 +86,14 @@
               <button onclick="setStatus('${esc(o.id)}','Siap')" class="bg-blue-600 text-white px-3 py-1 rounded">Siap</button>
             </div>
           </div>
-        </div>`).join('') : '<p class="text-gray-500">Tiada pesanan.</p>';
+        </div>`).join('') : '<p class="text-gray-500">Tiada pesanan.</p>';if (focusId) {
+  const o = rows[0];
+  const big = !o ? '<div class="rounded-xl p-4 text-center text-xl font-black bg-gray-300">Pesanan tidak dijumpai</div>'
+    : o.status === 'Menunggu bayaran' ? '<div class="rounded-xl p-5 text-center text-3xl font-black bg-red-600 text-white">❌ BELUM BAYAR</div>'
+    : o.status === 'Dibayar' ? '<div class="rounded-xl p-5 text-center text-3xl font-black bg-green-600 text-white">✅ SUDAH BAYAR</div>'
+    : '<div class="rounded-xl p-5 text-center text-3xl font-black bg-blue-600 text-white">✔ SUDAH SIAP</div>';
+  $('list').insertAdjacentHTML('afterbegin', big + '<a href="admin.html" class="block text-center text-sm text-blue-600 underline">Papar semua pesanan</a>');
+}
     }
 
     load(false);
