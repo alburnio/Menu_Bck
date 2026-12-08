@@ -11,13 +11,27 @@
 <body class="bg-gray-100 font-sans min-h-screen">
   <header class="bg-gray-900 text-white p-4 flex justify-between items-center">
     <h1 class="text-lg font-bold">Admin - Senarai Pesanan</h1>
-    <button onclick="load(true)" class="bg-gray-700 px-3 py-1 rounded text-sm">Muat semula</button>
+    <div class="flex gap-2">
+      <button onclick="logout()" class="bg-red-700 px-3 py-1 rounded text-sm">Keluar</button>
+      <button onclick="load(true)" class="bg-gray-700 px-3 py-1 rounded text-sm">Muat semula</button>
+    </div>
   </header>
 
   <main class="max-w-5xl mx-auto p-4 space-y-3">
-    <input id="q" oninput="render()" placeholder="Cari nama / no telefon / no order" class="w-full border rounded-lg p-2 text-sm">
+    <!-- Borang PIN (ganti prompt supaya berfungsi di semua browser) -->
+    <div id="login" class="hidden bg-white border rounded-lg shadow p-4 max-w-sm mx-auto space-y-3">
+      <p class="font-bold">Masukkan PIN</p>
+      <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"
+             onkeydown="if(event.key==='Enter')login()" class="w-full border rounded-lg p-2 text-base">
+      <button onclick="login()" class="w-full bg-gray-900 text-white rounded-lg py-2 font-bold">Masuk</button>
+    </div>
+
     <p id="msg" class="text-sm text-red-600"></p>
-    <div id="list" class="space-y-3"></div>
+
+    <div id="app" class="space-y-3">
+      <input id="q" oninput="render()" placeholder="Cari nama / no telefon / no order" class="w-full border rounded-lg p-2 text-sm">
+      <div id="list" class="space-y-3"></div>
+    </div>
   </main>
 
   <script>
@@ -26,27 +40,60 @@
 
     const $ = id => document.getElementById(id);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    let pin = sessionStorage.getItem('pin') || '';
-    let orders = [];const focusId = new URLSearchParams(location.search).get('order') || '';
+    let pin = '';
+    try { pin = sessionStorage.getItem('pin') || ''; } catch (e) {}
+    let orders = [];
+    const focusId = new URLSearchParams(location.search).get('order') || '';
     let badPin = false;
     let role = '';
     const wa = p => (String(p).startsWith('0') ? '6' + p : String(p));
 
+    function showLogin(on) {
+      $('login').classList.toggle('hidden', !on);
+      $('app').classList.toggle('hidden', on);
+      if (on) setTimeout(() => $('pinIn').focus(), 50);
+    }
+
+    function login() {
+      pin = $('pinIn').value.trim();
+      $('pinIn').value = '';
+      if (!pin) { $('msg').textContent = 'Sila taip PIN.'; return; }
+      try { sessionStorage.setItem('pin', pin); } catch (e) {}
+      badPin = false;
+      load(true);
+    }
+
+    function logout() {
+      pin = ''; role = ''; orders = []; badPin = false;
+      try { sessionStorage.removeItem('pin'); } catch (e) {}
+      $('msg').textContent = '';
+      showLogin(true);
+    }
+
     async function load(manual) {
       if (badPin && !manual) return;            // jangan tanya PIN berulang kali secara automatik
       $('msg').textContent = '';
-      if (!pin) { pin = prompt('PIN admin:') || ''; sessionStorage.setItem('pin', pin); }
-      if (!pin) { $('msg').textContent = 'PIN diperlukan. Tekan Muat semula.'; return; }
+      if (!pin) { showLogin(true); return; }
       try {
         const r = await fetch(ORDERS_API + '?pin=' + encodeURIComponent(pin));
         const data = await r.json();
         if (data && data.error === 'pin') {
-          sessionStorage.removeItem('pin'); pin = ''; orders = []; badPin = true;
-          $('msg').textContent = 'PIN salah. Tekan Muat semula dan taip PIN yang betul.';
-        } else {
-          badPin = false; role = data.role || '';
-          orders = Array.isArray(data.orders) ? data.orders.slice().reverse() : [];
+          try { sessionStorage.removeItem('pin'); } catch (e) {}
+          pin = ''; orders = []; role = ''; badPin = true;
+          $('msg').textContent = 'PIN salah. Sila cuba lagi.';
+          showLogin(true);
+          return;
         }
+        if (data && data.error === 'locked') {
+          try { sessionStorage.removeItem('pin'); } catch (e) {}
+          pin = ''; orders = []; role = ''; badPin = true;
+          $('msg').textContent = 'Terlalu banyak cubaan PIN salah. Sila tunggu 10 minit, atau minta pemilik jalankan resetKunci().';
+          showLogin(true);
+          return;
+        }
+        badPin = false; role = data.role || '';
+        orders = Array.isArray(data.orders) ? data.orders.slice().reverse() : [];
+        showLogin(false);
       } catch (e) { $('msg').textContent = 'Gagal sambung ke pelayan: ' + e.message; }
       render();
     }
@@ -62,7 +109,7 @@
       const q = $('q').value.trim().toLowerCase();
       const colors = { 'Menunggu bayaran': 'bg-yellow-100 text-yellow-800', 'Dibayar': 'bg-green-100 text-green-800', 'Siap': 'bg-blue-100 text-blue-800' };
       const rows = orders.filter(o => focusId ? o.id === focusId
-  : (!q || [o.name, o.phone, o.orderNo].join(' ').toLowerCase().includes(q)));
+        : (!q || [o.name, o.phone, o.orderNo].join(' ').toLowerCase().includes(q)));
       $('list').innerHTML = rows.length ? rows.map(o => `
         <div class="bg-white rounded-lg shadow border p-3 text-sm">
           <div class="flex flex-wrap justify-between gap-2">
@@ -86,14 +133,16 @@
               <button onclick="setStatus('${esc(o.id)}','Siap')" class="bg-blue-600 text-white px-3 py-1 rounded">Siap</button>
             </div>
           </div>
-        </div>`).join('') : '<p class="text-gray-500">Tiada pesanan.</p>';if (focusId) {
-  const o = rows[0];
-  const big = !o ? '<div class="rounded-xl p-4 text-center text-xl font-black bg-gray-300">Pesanan tidak dijumpai</div>'
-    : o.status === 'Menunggu bayaran' ? '<div class="rounded-xl p-5 text-center text-3xl font-black bg-red-600 text-white">❌ BELUM BAYAR</div>'
-    : o.status === 'Dibayar' ? '<div class="rounded-xl p-5 text-center text-3xl font-black bg-green-600 text-white">✅ SUDAH BAYAR</div>'
-    : '<div class="rounded-xl p-5 text-center text-3xl font-black bg-blue-600 text-white">✔ SUDAH SIAP</div>';
-  $('list').insertAdjacentHTML('afterbegin', big + '<a href="admin.html" class="block text-center text-sm text-blue-600 underline">Papar semua pesanan</a>');
-}
+        </div>`).join('') : '<p class="text-gray-500">Tiada pesanan.</p>';
+
+      if (focusId) {
+        const o = rows[0];
+        const big = !o ? '<div class="rounded-xl p-4 text-center text-xl font-black bg-gray-300">Pesanan tidak dijumpai</div>'
+          : o.status === 'Menunggu bayaran' ? '<div class="rounded-xl p-5 text-center text-3xl font-black bg-red-600 text-white">❌ BELUM BAYAR</div>'
+          : o.status === 'Dibayar' ? '<div class="rounded-xl p-5 text-center text-3xl font-black bg-green-600 text-white">✅ SUDAH BAYAR</div>'
+          : '<div class="rounded-xl p-5 text-center text-3xl font-black bg-blue-600 text-white">✔ SUDAH SIAP</div>';
+        $('list').insertAdjacentHTML('afterbegin', big + '<a href="admin.html" class="block text-center text-sm text-blue-600 underline">Papar semua pesanan</a>');
+      }
     }
 
     load(false);
