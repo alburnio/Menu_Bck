@@ -313,23 +313,25 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
         { n:"Sandwich Fish", a:"ساندويتش سمك", img:"sandwich.jpg", o:o2("sandwich",16.5,11.5) },
       { n:"Sandwich Shrimp", a:"ساندويتش روبيان", img:"sandwich-shrimp.jpg", o:o2("sandwich",17.5,12.5) }]},
       { c:"sides", e:"🍽️", items:[
-        { n:"French Fries", a:"بطاطس مقلية", o:P(7) },
-        { n:"Bread", a:"خبز", o:P(1) },
-        { n:"Chicken Popcorn", a:"دجاج بوشار", o:P(7) },
-        { n:"Garlic Sauce", a:"صلصة ثوم", o:P(1) },
-        { n:"Cocktail Sauce", a:"صلصة كوكتيل", o:P(1) },
-        { n:"Basbosa", a:"بسبوسة", o:P(3.5) },
-        { n:"Humus", a:"حمص", o:P(8) },
-        { n:"Rice", a:"أرز", o:P(7) }]},
-      { c:"drinks", e:"🥤", items:[
-        { n:"Pepsi", a:"بيبسي", o:P(3.5) },
-        { n:"7UP", a:"سفن أب", o:P(3.5) },
-        { n:"F&N Orange", a:"إف آند إن برتقال", o:P(3.5) },
-        { n:"F&N Strawberry", a:"إف آند إن فراولة", o:P(3.5) },
-        { n:"Mountain Dew", a:"ماونتن ديو", o:P(3.5) },
-        { n:"Seasons Ice Lemon Tea", a:"شاي ليمون مثلج  سيزنز", o:P(3.5) },
-        { n:"Pepsi 1.5L", a:"مشروب غازي 1.5 لتر", o:P(7) },
-        { n:"Mineral Water", a:"مياه معدنية", o:P(2) }]}];  
+  { n:"French Fries", a:"بطاطس مقلية", img:"fries.jpg", o:P(7) },
+  { n:"Bread", a:"خبز", o:P(1) },
+  { n:"Chicken Popcorn", a:"دجاج بوشار", img:"chicken-popcorn.jpg", o:P(7) },
+  { n:"Garlic Sauce", a:"صلصة ثوم", o:P(1) },
+  { n:"Cocktail Sauce", a:"صلصة كوكتيل", o:P(1) },
+  { n:"Basbosa", a:"بسبوسة", o:P(3.5) },
+  { n:"Humus", a:"حمص", img:"humus.jpg", o:P(8) },
+  { n:"Rice", a:"أرز", img:"rice.jpg", o:P(7) }]},
+{ c:"drinks", e:"🥤", items:[
+  { n:"Pepsi", a:"بيبسي", img:"pepsi.jpg", fit:1, o:P(3.5) },
+  { n:"7UP", a:"سفن أب", img:"7up.jpg", fit:1, o:P(3.5) },
+  { n:"F&N Orange", a:"إف آند إن برتقال", img:"fn-orange.jpg", fit:1, o:P(3.5) },
+  { n:"F&N Strawberry", a:"إف آند إن فراولة", img:"fn-strawberry.jpg", fit:1, o:P(3.5) },
+  { n:"Mountain Dew", a:"ماونتن ديو", img:"mountain-dew.jpg", fit:1, o:P(3.5) },
+  { n:"Seasons Ice Lemon Tea", a:"شاي ليمون مثلج  سيزنز", img:"seasons-lemon-tea.jpg", fit:1, o:P(3.5) },
+  { n:"Minute Maid Orange", a:"مينت ميد برتقال", img:"minute-maid.jpg", fit:1, o:P(3.5) },
+  { n:"Pepsi 1.5L", a:"مشروب غازي 1.5 لتر", o:P(7) },
+    { n:"Mineral Water", a:"مياه معدنية", img:"mineral-water.jpg", fit:1, o:P(2) }]}
+];
     // ================= KOD PAPARAN =================
     const $ = id => document.getElementById(id);
     const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -386,7 +388,7 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
         ${cat.items.map((it, ii) => {
           const id = `${ci}-${ii}`;
           const steam = it.steam ? `<div class="steam"><i></i><i></i><i></i></div>` : '';
-          const pic = it.img ? `<img src="${esc(it.img)}" alt="${esc(it.n)}" class="w-full h-full object-cover">${steam}`
+          const pic = it.img ? `<img src="${esc(it.img)}" alt="${esc(it.n)}" class="w-full h-full ${it.fit ? 'object-contain bg-[#f6e4c8]' : 'object-cover'}">${steam}`
             : `<div class="w-full h-full flex items-center justify-center text-4xl">${cat.e}</div>${steam}`;
           return `
           <div id="card-${id}" class="bg-white rounded-2xl shadow border-2 border-yellow-400 overflow-hidden flex flex-row p-2 sm:p-3 gap-3">
