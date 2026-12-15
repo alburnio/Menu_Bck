@@ -176,7 +176,7 @@
     const QR_IMAGE = "qr-payment.jpg";
     const ORDERS_API = "https://script.google.com/macros/s/AKfycbwfiBE7jbpXhuq7Pypee09exzLHFtLWyZ2Oexo6hPGW9hDi1uwkgetPK7ankGDemTbbAg/exec"; // MESTI SAMA dengan admin.html
     const MAX_QTY = 99;
-    const STATUSES = ['Menunggu bayaran', 'Dibayar', 'Siap'];
+   const STATUSES = ['Menunggu bayaran', 'Dibayar', 'Siap', 'Diambil'];
     const OPEN = "12:00", CLOSE = "22:00";           // waktu pickup
 const DINE_OPEN = "12:00", DINE_CLOSE = "21:45"; // waktu Dine In (pesanan diterima)
     const ORDER_OPEN = "12:00", ORDER_CLOSE = "22:00"; // waktu terima order online
@@ -222,8 +222,8 @@ function checkOpen() {
         aTime:"Sila pilih masa pickup.", aPax:"Sila isi bilangan orang makan.", aDrink:"Sila pilih air untuk set ini.", aPart:"Sila pilih bahagian ayam.",
         partL:"Bahagian", noteL:"Nota", pepsiL:"Pepsi Large", payT:["Transfer Bank","QR"],
         qtyL:"Kuantiti", breadPick:"Pilihan roti:", breadL:"Roti", breads:["Roti Bun","Roti Arab (Arabic Bread)"], added:"ditambah ke troli",
-        sending:"Menghantar pesanan...", recv:"✔ Pesanan anda telah diterima", orderNoL:"No Order anda:",
-        st:["Menunggu pengesahan bayaran","Bayaran disahkan - pesanan sedang disediakan 🍳","Pesanan anda siap! Sila ambil 🎉"],
+        sending:"Menghantar pesanan...", recv:"✔ Pesanan anda telah diterima", orderNoL:"No Order anda:",pax:"Bilangan orang makan", paxPh:"Cth: 2",
+                st:["Menunggu pengesahan bayaran","Bayaran disahkan - pesanan sedang disediakan 🍳","Pesanan anda siap! Sila ambil 🎉","Pesanan telah diambil. Terima kasih! 🍗"],
         payNow:(t,p)=>`Sila bayar <b>RM ${t}</b> melalui ${p}. Letakkan No Order sebagai rujukan pembayaran.`,
         proof:"📲 Hantar butiran pesanan ke WhatsApp", waHint:"Tekan butang hijau di bawah untuk hantar butiran pesanan anda kepada kami di WhatsApp. Lampirkan bukti bayaran dalam chat yang sama supaya kami boleh sahkan.",
         fail:"Pesanan belum dapat disahkan oleh sistem. Sila hantar pesanan anda melalui WhatsApp.", failBtn:"Hantar pesanan melalui WhatsApp",
@@ -243,7 +243,7 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
         partL:"Part", noteL:"Note", pepsiL:"Pepsi Large", payT:["Bank Transfer","QR"],
         qtyL:"Quantity", breadPick:"Bread choice:", breadL:"Bread", breads:["Bun","Arabic Bread"], added:"added to cart",
         sending:"Sending your order...", recv:"✔ Your order has been received", orderNoL:"Your Order No:",
-        st:["Waiting for payment confirmation","Payment confirmed - your order is being prepared 🍳","Your order is ready! Please collect 🎉"],
+                st:["Waiting for payment confirmation","Payment confirmed - your order is being prepared 🍳","Your order is ready! Please collect 🎉","Order collected. Thank you! 🍗"],pax:"Number of diners", paxPh:"e.g. 2",
         payNow:(t,p)=>`Please pay <b>RM ${t}</b> by ${p}. Use your Order No as the payment reference.`,
        proof:"📲 Send order details via WhatsApp", waHint:"Tap the green button below to send your order details to us on WhatsApp. Attach your payment proof in the same chat so we can confirm.",
         fail:"The system could not confirm your order. Please send it via WhatsApp.", failBtn:"Send order via WhatsApp",
@@ -263,7 +263,7 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
         partL:"القطعة", noteL:"ملاحظة", pepsiL:"بيبسي كبير", payT:["التحويل البنكي","رمز QR"],
         qtyL:"الكمية", breadPick:"اختيار الخبز:", breadL:"الخبز", breads:["خبز برجر (بن)","خبز عربي"], added:"أضيف إلى السلة",
         sending:"جارٍ إرسال الطلب...", recv:"✔ تم استلام طلبك", orderNoL:"رقم طلبك:",
-        st:["بانتظار تأكيد الدفع","تم تأكيد الدفع - جارٍ تحضير طلبك 🍳","طلبك جاهز! يرجى الاستلام 🎉"],
+                st:["بانتظار تأكيد الدفع","تم تأكيد الدفع - جارٍ تحضير طلبك 🍳","طلبك جاهز! يرجى الاستلام 🎉","تم استلام الطلب. شكراً لك! 🍗"],pax:"عدد الأشخاص", paxPh:"مثال: 2",
         payNow:(t,p)=>`يرجى دفع <b>RM ${t}</b> عن طريق ${p}. اكتب رقم الطلب كمرجع للدفع.`,
        proof:"📲 إرسال تفاصيل الطلب عبر واتساب", waHint:"اضغط الزر الأخضر أدناه لإرسال تفاصيل طلبك إلينا عبر واتساب. أرفق إثبات الدفع في نفس المحادثة لنقوم بالتأكيد.",
         fail:"لم يتمكن النظام من تأكيد طلبك. يرجى إرسال الطلب عبر واتساب.", failBtn:"إرسال الطلب عبر واتساب",
@@ -545,78 +545,80 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
     function persistCur() { try { localStorage.setItem('bckLast', JSON.stringify(cur)); } catch (e) {} }
 
     // Semak status pesanan secara automatik (juga mengesahkan pesanan sudah sampai ke kedai)
-    function startTrack(c) {
-      if (!ORDERS_API) { c.status = 'Menunggu bayaran'; renderDone(); return; }
-    
-      let tries = 0;
-      const tick = async () => {
-        if (cur !== c) return;                     // pesanan baru sudah menggantikan
-        try {
-          const r = await fetch(ORDERS_API + '?track=' + encodeURIComponent(c.id));
-          const d = await r.json();
-          if (d && d.status) { c.status = d.status; c.failed = false; persistCur(); }
-          else if (!c.status && ++tries >= 6) c.failed = true;
-        } catch (e) { if (!c.status && ++tries >= 6) c.failed = true; }
-        renderDone();
-        if (c.status === 'Siap') return;
-        setTimeout(tick, c.status ? 15000 : 3000);
-      };
-      tick();
-    }
+   // Semak status pesanan secara automatik (juga mengesahkan pesanan sudah sampai ke kedai)
+function startTrack(c) {
+  if (!ORDERS_API) { c.status = 'Menunggu bayaran'; renderDone(); return; }
+  if (c.status === 'Diambil') { renderDone(); return; }
+  let tries = 0;
+  const tick = async () => {
+    if (cur !== c) return;                     // pesanan baru sudah menggantikan
+    try {
+      const r = await fetch(ORDERS_API + '?track=' + encodeURIComponent(c.id));
+      const d = await r.json();
+      if (d && d.status) { c.status = d.status; c.failed = false; persistCur(); }
+      else if (!c.status && ++tries >= 6) c.failed = true;
+    } catch (e) { if (!c.status && ++tries >= 6) c.failed = true; }
+    renderDone();
+    if (c.status === 'Diambil') return;
+    setTimeout(tick, c.status ? 15000 : 3000);
+  };
+  tick();
+}
+
 const NEW_TXT = {
   ms: ["Terima kasih! Selamat menjamu selera 🍗", "Buat pesanan baru"],
   en: ["Thank you! Enjoy your meal 🍗", "Start a new order"],
   ar: ["شكراً لك! بالهناء والشفاء 🍗", "طلب جديد"]
 };
+
 function newOrder() {
   cur = null;
   try { localStorage.removeItem('bckLast'); } catch (e) {}
   renderDone(); updateCartUI(); closeSheet();
 }
-        function renderDone() {
-      const box = $('done-box');
-      if (!cur) { box.classList.add('hidden'); return; }
-      const t = T[lang], c = cur, st = c.status ? STATUSES.indexOf(c.status) : -1;
-      let h = '';
-      if (st < 0 && c.failed) {
-        h = `<p class="font-bold text-red-700">${t.fail}</p>
-          <a href="${waUrl(c.msg)}" target="_blank" rel="noopener" class="block text-center bg-green-600 text-white font-bold rounded-full py-2 mt-2">${t.failBtn}</a>`;
-      } else if (st < 0) {
-        h = `<p class="font-bold">⏳ ${t.sending}</p>`;
-      } else {
-        const qrBlock = st < 2 ? `<div class="bg-white border-2 border-red-700 rounded-lg p-2 mt-2 text-center">
-          <p class="font-black text-red-700 text-xs">${QR_TXT[lang][0]}</p>
-          <div id="order-qr" class="flex justify-center my-2"></div>
-          <p class="text-xs text-gray-600">${QR_TXT[lang][1]}</p>
-        </div>` : '';
-        h = `<p class="font-bold text-green-800">${t.recv}</p>
-          <p class="text-lg mt-1"><b>${t.orderNoL} ${esc(c.orderNo)}</b></p>
-          ${qrBlock}
-          <div class="flex gap-1 my-2" dir="ltr">${[0, 1, 2].map(i => `<div class="h-2 flex-1 rounded ${i <= st ? 'bg-green-600' : 'bg-gray-300'}"></div>`).join('')}</div>
-          <p class="font-bold">${t.st[st]}</p>`;
-        if (st === 2) {
-          h += `<p class="mt-2">${NEW_TXT[lang][0]}</p>
-            <button onclick="newOrder()" class="w-full bg-red-600 hover:bg-red-700 text-yellow-300 font-black py-2 rounded-full mt-2">${NEW_TXT[lang][1]}</button>`;
-        }
-        if (st === 0) {
-          const waMsg = c.msg + `\n\n(Bukti bayaran akan dihantar selepas ini / Payment proof to follow)`;
-          h += `<p class="mt-2">${t.payNow(c.total, t.payT[c.pi])}</p>
-            <p class="mt-2 text-xs">${t.waHint}</p>
-            <a href="${waUrl(waMsg)}" target="_blank" rel="noopener" class="block text-center bg-green-600 hover:bg-green-700 text-white font-black rounded-full py-3 mt-2 shadow">${t.proof}</a>`;
-        }
-        if (st < 2) h += `<p class="text-xs text-gray-600 mt-2">${t.stNote}</p>`;
-      }
-      box.innerHTML = h; box.classList.remove('hidden');
-      const qb = $('order-qr');
-      if (qb && typeof QRCode !== 'undefined') {
-        qb.innerHTML = '';
-        new QRCode(qb, {
-          text: new URL('admin.html?order=' + encodeURIComponent(c.id), location.href).href,
-          width: 176, height: 176, correctLevel: QRCode.CorrectLevel.M
-        });
-      }
-    }
 
+function renderDone() {
+  const box = $('done-box');
+  if (!cur) { box.classList.add('hidden'); return; }
+  const t = T[lang], c = cur, st = c.status ? STATUSES.indexOf(c.status) : -1;
+  let h = '';
+  if (st < 0 && c.failed) {
+    h = `<p class="font-bold text-red-700">${t.fail}</p>
+      <a href="${waUrl(c.msg)}" target="_blank" rel="noopener" class="block text-center bg-green-600 text-white font-bold rounded-full py-2 mt-2">${t.failBtn}</a>`;
+  } else if (st < 0) {
+    h = `<p class="font-bold">⏳ ${t.sending}</p>`;
+  } else {
+    const qrBlock = st < 3 ? `<div class="bg-white border-2 border-red-700 rounded-lg p-2 mt-2 text-center">
+      <p class="font-black text-red-700 text-xs">${QR_TXT[lang][0]}</p>
+      <div id="order-qr" class="flex justify-center my-2"></div>
+      <p class="text-xs text-gray-600">${QR_TXT[lang][1]}</p>
+    </div>` : '';
+    h = `<p class="font-bold text-green-800">${t.recv}</p>
+      <p class="text-lg mt-1"><b>${t.orderNoL} ${esc(c.orderNo)}</b></p>
+      ${qrBlock}
+      <div class="flex gap-1 my-2" dir="ltr">${[0, 1, 2, 3].map(i => `<div class="h-2 flex-1 rounded ${i <= st ? 'bg-green-600' : 'bg-gray-300'}"></div>`).join('')}</div>
+      <p class="font-bold">${t.st[st]}</p>`;
+    if (st === 3) {
+      h += `<p class="mt-2">${NEW_TXT[lang][0]}</p>
+        <button onclick="newOrder()" class="w-full bg-red-600 hover:bg-red-700 text-yellow-300 font-black py-2 rounded-full mt-2">${NEW_TXT[lang][1]}</button>`;
+    }
+    if (st === 0) {
+      const waMsg = c.msg + `\n\n(Bukti bayaran akan dihantar selepas ini / Payment proof to follow)`;
+      h += `<p class="mt-2">${t.payNow(c.total, t.payT[c.pi])}</p>
+        <p class="mt-2 text-xs">${t.waHint}</p>
+        <a href="${waUrl(waMsg)}" target="_blank" rel="noopener" class="block text-center bg-green-600 hover:bg-green-700 text-white font-black rounded-full py-3 mt-2 shadow">${t.proof}</a>`;
+    }
+  }
+  box.innerHTML = h; box.classList.remove('hidden');
+  const qb = $('order-qr');
+  if (qb && typeof QRCode !== 'undefined') {
+    qb.innerHTML = '';
+    new QRCode(qb, {
+      text: new URL('admin.html?order=' + encodeURIComponent(c.id), location.href).href,
+      width: 176, height: 176, correctLevel: QRCode.CorrectLevel.M
+    });
+  }
+}
     function submitOrder() {
      if (submitting) return;
 const t = T[lang];
