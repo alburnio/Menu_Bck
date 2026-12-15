@@ -547,6 +547,7 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
     // Semak status pesanan secara automatik (juga mengesahkan pesanan sudah sampai ke kedai)
     function startTrack(c) {
       if (!ORDERS_API) { c.status = 'Menunggu bayaran'; renderDone(); return; }
+    
       let tries = 0;
       const tick = async () => {
         if (cur !== c) return;                     // pesanan baru sudah menggantikan
@@ -562,8 +563,17 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
       };
       tick();
     }
-
-    function renderDone() {
+const NEW_TXT = {
+  ms: ["Terima kasih! Selamat menjamu selera 🍗", "Buat pesanan baru"],
+  en: ["Thank you! Enjoy your meal 🍗", "Start a new order"],
+  ar: ["شكراً لك! بالهناء والشفاء 🍗", "طلب جديد"]
+};
+function newOrder() {
+  cur = null;
+  try { localStorage.removeItem('bckLast'); } catch (e) {}
+  renderDone(); updateCartUI(); closeSheet();
+}
+        function renderDone() {
       const box = $('done-box');
       if (!cur) { box.classList.add('hidden'); return; }
       const t = T[lang], c = cur, st = c.status ? STATUSES.indexOf(c.status) : -1;
@@ -574,32 +584,37 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
       } else if (st < 0) {
         h = `<p class="font-bold">⏳ ${t.sending}</p>`;
       } else {
+        const qrBlock = st < 2 ? `<div class="bg-white border-2 border-red-700 rounded-lg p-2 mt-2 text-center">
+          <p class="font-black text-red-700 text-xs">${QR_TXT[lang][0]}</p>
+          <div id="order-qr" class="flex justify-center my-2"></div>
+          <p class="text-xs text-gray-600">${QR_TXT[lang][1]}</p>
+        </div>` : '';
         h = `<p class="font-bold text-green-800">${t.recv}</p>
           <p class="text-lg mt-1"><b>${t.orderNoL} ${esc(c.orderNo)}</b></p>
-          <div class="bg-white border-2 border-red-700 rounded-lg p-2 mt-2 text-center">
-  <p class="font-black text-red-700 text-xs">${QR_TXT[lang][0]}</p>
-  <div id="order-qr" class="flex justify-center my-2"></div>
-  <p class="text-xs text-gray-600">${QR_TXT[lang][1]}</p>
-</div>
+          ${qrBlock}
           <div class="flex gap-1 my-2" dir="ltr">${[0, 1, 2].map(i => `<div class="h-2 flex-1 rounded ${i <= st ? 'bg-green-600' : 'bg-gray-300'}"></div>`).join('')}</div>
           <p class="font-bold">${t.st[st]}</p>`;
+        if (st === 2) {
+          h += `<p class="mt-2">${NEW_TXT[lang][0]}</p>
+            <button onclick="newOrder()" class="w-full bg-red-600 hover:bg-red-700 text-yellow-300 font-black py-2 rounded-full mt-2">${NEW_TXT[lang][1]}</button>`;
+        }
         if (st === 0) {
- const waMsg = c.msg + `\n\n(Bukti bayaran akan dihantar selepas ini / Payment proof to follow)`;
-  h += `<p class="mt-2">${t.payNow(c.total, t.payT[c.pi])}</p>
-    <p class="mt-2 text-xs">${t.waHint}</p>
-    <a href="${waUrl(waMsg)}" target="_blank" rel="noopener" class="block text-center bg-green-600 hover:bg-green-700 text-white font-black rounded-full py-3 mt-2 shadow">${t.proof}</a>`;
-}
+          const waMsg = c.msg + `\n\n(Bukti bayaran akan dihantar selepas ini / Payment proof to follow)`;
+          h += `<p class="mt-2">${t.payNow(c.total, t.payT[c.pi])}</p>
+            <p class="mt-2 text-xs">${t.waHint}</p>
+            <a href="${waUrl(waMsg)}" target="_blank" rel="noopener" class="block text-center bg-green-600 hover:bg-green-700 text-white font-black rounded-full py-3 mt-2 shadow">${t.proof}</a>`;
+        }
         if (st < 2) h += `<p class="text-xs text-gray-600 mt-2">${t.stNote}</p>`;
       }
       box.innerHTML = h; box.classList.remove('hidden');
-const qb = $('order-qr');
-if (qb && typeof QRCode !== 'undefined') {
-  qb.innerHTML = '';
-  new QRCode(qb, {
-    text: new URL('admin.html?order=' + encodeURIComponent(c.id), location.href).href,
-    width: 176, height: 176, correctLevel: QRCode.CorrectLevel.M
-  });
-}
+      const qb = $('order-qr');
+      if (qb && typeof QRCode !== 'undefined') {
+        qb.innerHTML = '';
+        new QRCode(qb, {
+          text: new URL('admin.html?order=' + encodeURIComponent(c.id), location.href).href,
+          width: 176, height: 176, correctLevel: QRCode.CorrectLevel.M
+        });
+      }
     }
 
     function submitOrder() {
