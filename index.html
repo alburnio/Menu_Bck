@@ -296,7 +296,10 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
                 { n:"Chicken Fillet (3 pcs)", a:"فيليه الدجاج (3 قطع)", img:"fillet-3pcs.webp", o:copt(1,1,16,14.5,10.5) },
         { n:"Chicken Fillet (5 pcs)", a:"فيليه الدجاج (5 قطع)", img:"fillet-5pcs.webp", o:copt(2,1,21,19.5,17) }]},
       { c:"rolls", e:"🌯", items:[
-                { n:"Pizza Roll", a:"رول البيتزا", img:"roll.webp", o:P(10) }, { n:"Crispy Roll", a:"رول مقرمش", img:"roll.webp", o:P(9) }]},
+                { n:"Pizza Roll", a:"رول البيتزا", img:"roll.webp", o:P(10),
+  desc:{ ms:"Mozzarella cheese, ayam, sos garlic", en:"Mozzarella cheese, chicken, garlic sauce", ar:"جبنة موزاريلا، دجاج، صلصة ثوم" } },
+{ n:"Crispy Roll", a:"رول مقرمش", img:"roll.webp", o:P(9),
+  desc:{ ms:"Ayam, fries, cheese slice, sos cocktail", en:"Chicken, fries, cheese slice, cocktail sauce", ar:"دجاج، بطاطس مقلية، شريحة جبن، صلصة كوكتيل" } }]},
       { c:"cheesy", e:"🍟", items:[
         { n:"Cheesy Fries & Chicken - Small", a:"بطاطس بالجبن والدجاج - صغير", img:"cheesy-small.jpg", o:P(10) },
 { n:"Cheesy Fries & Chicken - Large", a:"بطاطس بالجبن والدجاج - كبير", img:"cheesy-large.jpg", o:P(18) }]},
@@ -422,21 +425,21 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
       M.forEach((cat, ci) => cat.items.forEach((_, ii) => refreshCard(ci, ii)));
       renderCats();
     }
-    function stepQty(id, d) {
+       function stepQty(id, d) {
       const el = $(`q-${id}`); let v = (parseInt(el.value, 10) || 1) + d;
       el.value = Math.min(MAX_QTY, Math.max(1, v));
     }
     function refreshCard(ci, ii) {
-      const t = T[lang], id = `${ci}-${ii}`, o = M[ci].items[ii].o[$(`o-${id}`).value];
+      const t = T[lang], id = `${ci}-${ii}`, it = M[ci].items[ii], o = it.o[$(`o-${id}`).value];
       const dEl = $(`d-${id}`); let info = '';
       if (o.i) info += `<b>${t.incl}</b> ${esc(incText(o.i, lang))}`;
+      else if (it.desc) info += `<b>${t.incl}</b> ${esc(it.desc[lang])}`;
       if (o.drink === 'choose') { dEl.classList.remove('hidden'); info += `${info ? '<br>' : ''}<b>${t.air}</b> ${t.chooseAbove}`; }
       else { dEl.classList.add('hidden'); dEl.value = ''; if (o.drink) info += `${info ? '<br>' : ''}<b>${t.air}</b> ${t.pepsiL}`; }
       const bw = $(`bw-${id}`); bw.classList.toggle('hidden', !hasBread(o)); bw.classList.toggle('flex', hasBread(o));
       $(`inc-${id}`).innerHTML = info; $(`inc-${id}`).classList.toggle('hidden', !info);
       $(`price-${id}`).innerText = `RM ${o.price.toFixed(2)}`;
     }
-
     // ---------- Animasi ----------
     function replay(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
     function showToast(msg) { const t = $('toast'); t.textContent = msg; replay(t, 'show'); }
