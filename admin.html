@@ -99,19 +99,25 @@
     }
 
     async function setStatus(id, status) {
-      await fetch(ORDERS_API, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ action: 'status', pin, id, status }) });
-      setTimeout(() => load(false), 1500);
+      const o = orders.find(x => x.id === id);
+      if (o) { o.status = status; render(); }            // tunjuk serta-merta
+      try {
+        await fetch(ORDERS_API, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({ action: 'status', pin, id, status }) });
+      } catch (e) { $('msg').textContent = 'Gagal hantar. Semak internet.'; }
+      setTimeout(() => load(false), 2000);                // sahkan dengan pelayan (akan ditukar balik jika ditolak)
     }
 
-    // Butang ikut status pesanan
+    // Butang ikut status pesanan (lebih besar bila dibuka dari imbasan QR)
     function actions(o) {
       const id = esc(o.id);
+      const sz = focusId ? 'px-5 py-4 text-lg font-bold flex-1' : 'px-3 py-1';
+      const taken = `<button onclick="setStatus('${id}','Diambil')" class="bg-gray-800 text-white ${sz} rounded">✔ Sudah diambil</button>`;
       if (o.status === 'Menunggu bayaran') return `
-        <button onclick="setStatus('${id}','Dibayar')" class="owner-only bg-green-600 text-white px-3 py-1 rounded">Sah bayaran</button>
-        <a href="https://wa.me/${esc(wa(o.phone))}?text=${encodeURIComponent('Bayaran diterima. No order anda: ' + o.orderNo + '. Terima kasih!')}" target="_blank" rel="noopener" onclick="setStatus('${id}','Dibayar')" class="owner-only bg-emerald-700 text-white px-3 py-1 rounded">Sah &amp; hantar no order</a>`;
-      if (o.status === 'Dibayar') return `<button onclick="setStatus('${id}','Siap')" class="bg-blue-600 text-white px-3 py-1 rounded">Siap</button>`;
-      if (o.status === 'Siap') return `<button onclick="setStatus('${id}','Diambil')" class="bg-gray-800 text-white px-3 py-1 rounded">Sudah diambil</button>`;
+        <button onclick="setStatus('${id}','Dibayar')" class="owner-only bg-green-600 text-white ${sz} rounded">Sah bayaran</button>
+        <a href="https://wa.me/${esc(wa(o.phone))}?text=${encodeURIComponent('Bayaran diterima. No order anda: ' + o.orderNo + '. Terima kasih!')}" target="_blank" rel="noopener" onclick="setStatus('${id}','Dibayar')" class="owner-only bg-emerald-700 text-white ${sz} rounded text-center">Sah &amp; hantar no order</a>`;
+      if (o.status === 'Dibayar') return `<button onclick="setStatus('${id}','Siap')" class="bg-blue-600 text-white ${sz} rounded">Siap</button>` + taken;
+      if (o.status === 'Siap') return taken;
       return '';
     }
 
@@ -158,7 +164,7 @@
     }
 
     load(false);
-    setInterval(() => load(false), 30000);
+    setInterval(() => load(false), 10000);
   </script>
 </body>
 </html>
