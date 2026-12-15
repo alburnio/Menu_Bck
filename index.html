@@ -227,7 +227,7 @@ function checkOpen() {
         sending:"Menghantar pesanan...", recv:"✔ Pesanan anda telah diterima", orderNoL:"No Order anda:",
         st:["Menunggu pengesahan bayaran","Bayaran disahkan - pesanan sedang disediakan 🍳","Pesanan anda siap! Sila ambil 🎉"],
         payNow:(t,p)=>`Sila bayar <b>RM ${t}</b> melalui ${p}. Letakkan No Order sebagai rujukan pembayaran.`,
-        proof:"Hantar bukti bayaran (WhatsApp)", stNote:"Status dikemas kini secara automatik di skrin ini.",
+        proof:"📲 Hantar butiran pesanan ke WhatsApp", waHint:"Tekan butang hijau di bawah untuk hantar butiran pesanan anda kepada kami di WhatsApp. Lampirkan bukti bayaran dalam chat yang sama supaya kami boleh sahkan.",
         fail:"Pesanan belum dapat disahkan oleh sistem. Sila hantar pesanan anda melalui WhatsApp.", failBtn:"Hantar pesanan melalui WhatsApp",
         opt:{set:"Set (dengan minuman)",nodrink:"Tanpa minuman",alc:"A la carte",setb:"Set",price:"Harga"},
         parts:["Thigh & Drumstick","Chest & Wing"],
@@ -247,7 +247,7 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
         sending:"Sending your order...", recv:"✔ Your order has been received", orderNoL:"Your Order No:",
         st:["Waiting for payment confirmation","Payment confirmed - your order is being prepared 🍳","Your order is ready! Please collect 🎉"],
         payNow:(t,p)=>`Please pay <b>RM ${t}</b> by ${p}. Use your Order No as the payment reference.`,
-        proof:"Send payment proof (WhatsApp)", stNote:"Status updates automatically on this screen.",
+       proof:"📲 Send order details via WhatsApp", waHint:"Tap the green button below to send your order details to us on WhatsApp. Attach your payment proof in the same chat so we can confirm.",
         fail:"The system could not confirm your order. Please send it via WhatsApp.", failBtn:"Send order via WhatsApp",
         opt:{set:"Set (with drink)",nodrink:"No drink",alc:"A la carte",setb:"Set",price:"Price"},
         parts:["Thigh & Drumstick","Chest & Wing"],
@@ -267,7 +267,7 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
         sending:"جارٍ إرسال الطلب...", recv:"✔ تم استلام طلبك", orderNoL:"رقم طلبك:",
         st:["بانتظار تأكيد الدفع","تم تأكيد الدفع - جارٍ تحضير طلبك 🍳","طلبك جاهز! يرجى الاستلام 🎉"],
         payNow:(t,p)=>`يرجى دفع <b>RM ${t}</b> عن طريق ${p}. اكتب رقم الطلب كمرجع للدفع.`,
-        proof:"إرسال إثبات الدفع (واتساب)", stNote:"يتم تحديث الحالة تلقائياً على هذه الشاشة.",
+       proof:"📲 إرسال تفاصيل الطلب عبر واتساب", waHint:"اضغط الزر الأخضر أدناه لإرسال تفاصيل طلبك إلينا عبر واتساب. أرفق إثبات الدفع في نفس المحادثة لنقوم بالتأكيد.",
         fail:"لم يتمكن النظام من تأكيد طلبك. يرجى إرسال الطلب عبر واتساب.", failBtn:"إرسال الطلب عبر واتساب",
         opt:{set:"وجبة (مع مشروب)",nodrink:"بدون مشروب",alc:"منفرد",setb:"وجبة",price:"السعر"},
         parts:["فخذ وساق","صدر وجناح"],
@@ -583,10 +583,11 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
           <div class="flex gap-1 my-2" dir="ltr">${[0, 1, 2].map(i => `<div class="h-2 flex-1 rounded ${i <= st ? 'bg-green-600' : 'bg-gray-300'}"></div>`).join('')}</div>
           <p class="font-bold">${t.st[st]}</p>`;
         if (st === 0) {
-          const proof = `Payment proof for Order No: ${c.orderNo}\nName: ${c.name}\nAmount: RM ${c.total}\nPayment: ${T.en.payT[c.pi]}`;
-          h += `<p class="mt-2">${t.payNow(c.total, t.payT[c.pi])}</p>
-            <a href="${waUrl(proof)}" target="_blank" rel="noopener" class="block text-center bg-green-600 text-white font-bold rounded-full py-2 mt-2">${t.proof}</a>`;
-        }
+ const waMsg = c.msg + `\n\n(Bukti bayaran akan dihantar selepas ini / Payment proof to follow)`;
+  h += `<p class="mt-2">${t.payNow(c.total, t.payT[c.pi])}</p>
+    <p class="mt-2 text-xs">${t.waHint}</p>
+    <a href="${waUrl(waMsg)}" target="_blank" rel="noopener" class="block text-center bg-green-600 hover:bg-green-700 text-white font-black rounded-full py-3 mt-2 shadow">${t.proof}</a>`;
+}
         if (st < 2) h += `<p class="text-xs text-gray-600 mt-2">${t.stNote}</p>`;
       }
       box.innerHTML = h; box.classList.remove('hidden');
