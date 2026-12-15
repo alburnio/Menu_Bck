@@ -193,9 +193,9 @@ const QR_TXT = {
   ar: ["رمز QR ليقوم الموظف بمسحه", "التقط صورة لهذه الشاشة. أظهر الرمز (أو اذكر رقم الطلب) عند الاستلام. يمكن لشخص آخر الاستلام نيابةً عنك بهذا الرمز."]
 };
 const CLOSED_MSG = {
-  ms: "⛔ Kedai tutup untuk order online. Order dibuka 12:00 tengah hari - 10:00 malam.",
-  en: "⛔ Online ordering is closed. Orders open 12:00 noon - 10:00 PM.",
-  ar: "⛔ الطلب عبر الإنترنت مغلق. الطلبات من 12:00 ظهراً حتى 10:00 مساءً."
+  ms: "ℹ️ Kedai sedang tutup. Anda masih boleh order sekarang dan pilih masa pickup antara 12:00 tengah hari - 10:00 malam.",
+  en: "ℹ️ We are currently closed. You can still order now and choose a pickup time between 12:00 noon - 10:00 PM.",
+  ar: "ℹ️ المحل مغلق حالياً. يمكنك الطلب الآن واختيار وقت استلام بين 12:00 ظهراً و10:00 مساءً."
 };
 const klNow = () => new Date().toLocaleTimeString('en-GB', { timeZone:'Asia/Kuala_Lumpur', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
 const isOpenNow = () => { const n = klNow(); return n >= ORDER_OPEN && n <= ORDER_CLOSE; };
@@ -203,9 +203,6 @@ function checkOpen() {
   const open = isOpenNow();
   $('closed-bar').textContent = CLOSED_MSG[lang];
   $('closed-bar').classList.toggle('hidden', open);
-  document.querySelectorAll('[id^="add-"], #send-btn, #next-btn, #fab').forEach(b => {
-    b.disabled = !open; b.style.opacity = open ? '' : '.45'; b.style.pointerEvents = open ? '' : 'none';
-  });
 }
 
     const DR = [["Pepsi","بيبسي"],["7UP","سفن أب"],["F&N Orange","إف آند إن برتقال"],["F&N Strawberry","إف آند إن فراولة"],
@@ -607,7 +604,6 @@ if (qb && typeof QRCode !== 'undefined') {
     function submitOrder() {
      if (submitting) return;
 const t = T[lang];
-if (!isOpenNow()) { checkOpen(); alert(CLOSED_MSG[lang]); return; }
       if (!cart.length) { alert(t.aEmpty); return; }
       const name = $('c-name').value.trim(), phone = $('c-phone').value.replace(/\D/g, '');
       if (!name) { alert(t.aName); return; }
@@ -616,9 +612,13 @@ if (!isOpenNow()) { checkOpen(); alert(CLOSED_MSG[lang]); return; }
 if (mode === 'Pickup') {
   const tm = $('c-time').value; if (!tm) { alert(t.aTime); return; }
   if (tm < OPEN || tm > CLOSE) { alert(`Pickup hours / Waktu pickup: ${OPEN} - ${CLOSE}`); return; }
-  const earliest = addMin(klNow(), MIN_PREP);
-  if (toMin(tm) < toMin(earliest)) { alert(PREP_MSG[lang](earliest)); return; }
-  info = `Pickup time: ${tm}`;
+      const nowM = toMin(klNow());
+  const tomorrow = nowM >= toMin(OPEN) && nowM + MIN_PREP > toMin(CLOSE);
+  if (!tomorrow && nowM >= toMin(OPEN)) {
+    const earliest = addMin(klNow(), MIN_PREP);
+    if (toMin(tm) < toMin(earliest)) { alert(PREP_MSG[lang](earliest)); return; }
+  }
+  info = `Pickup time: ${tm}` + (tomorrow ? ' (tomorrow)' : '');
 }      else {
   const nowKL = new Date().toLocaleTimeString('en-GB', { timeZone:'Asia/Kuala_Lumpur', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
   if (nowKL < DINE_OPEN || nowKL > DINE_CLOSE) { alert(`Dine In hanya 12:00 tengah hari - 9:45 malam / Dine In only ${DINE_OPEN} - ${DINE_CLOSE}`); return; }
