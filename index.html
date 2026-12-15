@@ -144,9 +144,10 @@
             <label class="flex items-center gap-1"><input type="radio" name="mode" value="Pickup" checked onchange="toggleMode()"> <span data-t="pickup"></span></label>
             <label class="flex items-center gap-1"><input type="radio" name="mode" value="Dine In" onchange="toggleMode()"> <span data-t="dine"></span></label>
           </div>
-          <div id="pickup-box">
+                    <div id="pickup-box">
             <label class="block text-xs text-gray-600 mb-1" data-t="ptime"></label>
             <input id="c-time" type="time" dir="ltr" class="w-full border rounded-lg p-2">
+            <p class="text-xs text-gray-600 mt-1" data-t="pnote"></p>
           </div>
           <div id="dine-box" class="hidden">
             <label class="block text-xs text-gray-600 mb-1" data-t="pax"></label>
@@ -179,7 +180,7 @@
     const OPEN = "12:00", CLOSE = "22:00";           // waktu pickup
 const DINE_OPEN = "12:00", DINE_CLOSE = "21:45"; // waktu Dine In (pesanan diterima)
     const ORDER_OPEN = "12:00", ORDER_CLOSE = "22:00"; // waktu terima order online
-    const MIN_PREP = 30; // minit minimum untuk sedia pesanan pickup
+    const MIN_PREP = 25; // minit untuk sedia pesanan pickup
 const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
 const addMin = (s, n) => { const v = toMin(s) + n; return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); };
 const PREP_MSG = {
@@ -213,7 +214,7 @@ function checkOpen() {
       ms: { tag:"Ayam broasted rangup & juicy 🔥", cart:"Troli Pesanan", empty:"Troli anda masih kosong.", total:"Jumlah Keseluruhan:",
         next:"Seterusnya: Isi Maklumat & Bayar →", checkout:"Maklumat & Pembayaran", viewSt:"Lihat status pesanan",
         onote:"Nota untuk keseluruhan pesanan (pilihan)", onotePh:"Cth: tak nak pedas...", name:"Nama anda", phone:"No. telefon (cth 0123456789)",
-        pickup:"Pickup", dine:"Dine In", ptime:"Request masa pickup", pax:"Bilangan orang makan", paxPh:"Cth: 4",
+        pickup:"Pickup", dine:"Dine In",ptime:"Request masa pickup (pilihan)", pnote:"Tak pilih masa pun tak apa. Pesanan siap dalam kira-kira 25 minit selepas bayaran disahkan.",
         imp:"<b>Penting:</b> pesanan akan disediakan selepas pembayaran disahkan. Sila bayar dahulu selepas menekan Hantar Pesanan. No order anda ialah 4 digit terakhir no. telefon.",
         transfer:"Bayaran: Transfer Bank", qr:"Bayaran: QR", send:"Hantar Pesanan", add:"+ Tambah",
         pickDrink:"-- Pilih air --", pickPart:"-- Pilih bahagian ayam --", inote:"Nota / permintaan (pilihan)", incl:"Termasuk:", air:"Air:", chooseAbove:"pilih satu di atas",
@@ -233,7 +234,7 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
       en: { tag:"Crispy & juicy broasted chicken 🔥", cart:"Your Order", empty:"Your cart is empty.", total:"Total:",
         next:"Next: Details & Payment →", checkout:"Details & Payment", viewSt:"View order status",
         onote:"Note for the whole order (optional)", onotePh:"e.g. not spicy...", name:"Your name", phone:"Phone no. (e.g. 0123456789)",
-        pickup:"Pickup", dine:"Dine In", ptime:"Requested pickup time", pax:"Number of diners", paxPh:"e.g. 4",
+        pickup:"Pickup", dine:"Dine In", ptime:"Requested pickup time (optional)", pnote:"No time chosen? No problem. Your order is ready in about 25 minutes after payment is confirmed.",
         imp:"<b>Important:</b> your order is prepared once payment is confirmed. Please pay after tapping Place Order. Your order no. is the last 4 digits of your phone number.",
         transfer:"Payment: Bank Transfer", qr:"Payment: QR", send:"Place Order", add:"+ Add",
         pickDrink:"-- Choose drink --", pickPart:"-- Choose chicken part --", inote:"Note / special request (optional)", incl:"Includes:", air:"Drink:", chooseAbove:"choose one above",
@@ -253,7 +254,7 @@ cats:{broasted:"Broasted Chicken",fillet:"Chicken Fillet",rolls:"Fried Rolls",ch
       ar: { tag:"دجاج بروستد مقرمش وعصيري 🔥", cart:"سلة الطلب", empty:"سلتك فارغة.", total:"المجموع الكلي:",
         next:"التالي: البيانات والدفع ←", checkout:"البيانات والدفع", viewSt:"عرض حالة الطلب",
         onote:"ملاحظة للطلب كاملاً (اختياري)", onotePh:"مثال: بدون حار...", name:"اسمك", phone:"رقم الهاتف (مثال 0123456789)",
-        pickup:"استلام من المحل", dine:"تناول في المحل", ptime:"وقت الاستلام المطلوب", pax:"عدد الأشخاص", paxPh:"مثال: 4",
+        pickup:"استلام من المحل", dine:"تناول في المحل", ptime:"وقت الاستلام المطلوب (اختياري)", pnote:"لم تحدد وقتاً؟ لا بأس. يكون طلبك جاهزاً خلال حوالي 25 دقيقة بعد تأكيد الدفع.",
         imp:"<b>مهم:</b> يتم تحضير الطلب بعد تأكيد الدفع. يرجى الدفع بعد الضغط على إرسال الطلب. رقم طلبك هو آخر 4 أرقام من رقم هاتفك.",
         transfer:"الدفع: تحويل بنكي", qr:"الدفع: رمز QR", send:"إرسال الطلب", add:"+ أضف",
         pickDrink:"-- اختر المشروب --", pickPart:"-- اختر قطعة الدجاج --", inote:"ملاحظة / طلب خاص (اختياري)", incl:"يشمل:", air:"المشروب:", chooseAbove:"اختر واحداً أعلاه",
@@ -610,21 +611,24 @@ const t = T[lang];
       if (phone.length < 9) { alert(t.aPhone); return; }
       const mode = document.querySelector('input[name="mode"]:checked').value; let info;
 if (mode === 'Pickup') {
-  const tm = $('c-time').value; if (!tm) { alert(t.aTime); return; }
-  if (tm < OPEN || tm > CLOSE) { alert(`Pickup hours / Waktu pickup: ${OPEN} - ${CLOSE}`); return; }
-      const nowM = toMin(klNow());
-  const tomorrow = nowM >= toMin(OPEN) && nowM + MIN_PREP > toMin(CLOSE);
-  if (!tomorrow && nowM >= toMin(OPEN)) {
-    const earliest = addMin(klNow(), MIN_PREP);
-    if (toMin(tm) < toMin(earliest)) { alert(PREP_MSG[lang](earliest)); return; }
+  const tm = $('c-time').value;
+  if (!tm) {
+    info = 'Pickup time: ASAP' + (isOpenNow() ? '' : ' (when shop opens)');
+  } else {
+    if (tm < OPEN || tm > CLOSE) { alert(`Pickup hours / Waktu pickup: ${OPEN} - ${CLOSE}`); return; }
+    const nowM = toMin(klNow());
+    const tomorrow = nowM >= toMin(OPEN) && nowM + MIN_PREP > toMin(CLOSE);
+    if (!tomorrow && nowM >= toMin(OPEN)) {
+      const earliest = addMin(klNow(), MIN_PREP);
+      if (toMin(tm) < toMin(earliest)) { alert(PREP_MSG[lang](earliest)); return; }
+    }
+    info = `Pickup time: ${tm}` + (tomorrow ? ' (tomorrow)' : '');
   }
-  info = `Pickup time: ${tm}` + (tomorrow ? ' (tomorrow)' : '');
-}      else {
-  const nowKL = new Date().toLocaleTimeString('en-GB', { timeZone:'Asia/Kuala_Lumpur', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+} else {
+  const nowKL = klNow();
   if (nowKL < DINE_OPEN || nowKL > DINE_CLOSE) { alert(`Dine In hanya 12:00 tengah hari - 9:45 malam / Dine In only ${DINE_OPEN} - ${DINE_CLOSE}`); return; }
   const px = parseInt($('c-pax').value, 10); if (!px || px < 1) { alert(t.aPax); return; } info = `Diners: ${px}`;
 }
-
       submitting = true; setTimeout(() => submitting = false, 4000);
       const pi = $('pay-method').value === 'QR' ? 1 : 0, payment = T.en.payT[pi];
       const orderNo = phone.slice(-4), note = $('order-note').value.trim();
