@@ -104,12 +104,27 @@
       setTimeout(() => load(false), 1500);
     }
 
+    // Butang ikut status pesanan
+    function actions(o) {
+      const id = esc(o.id);
+      if (o.status === 'Menunggu bayaran') return `
+        <button onclick="setStatus('${id}','Dibayar')" class="owner-only bg-green-600 text-white px-3 py-1 rounded">Sah bayaran</button>
+        <a href="https://wa.me/${esc(wa(o.phone))}?text=${encodeURIComponent('Bayaran diterima. No order anda: ' + o.orderNo + '. Terima kasih!')}" target="_blank" rel="noopener" onclick="setStatus('${id}','Dibayar')" class="owner-only bg-emerald-700 text-white px-3 py-1 rounded">Sah &amp; hantar no order</a>`;
+      if (o.status === 'Dibayar') return `<button onclick="setStatus('${id}','Siap')" class="bg-blue-600 text-white px-3 py-1 rounded">Siap</button>`;
+      if (o.status === 'Siap') return `<button onclick="setStatus('${id}','Diambil')" class="bg-gray-800 text-white px-3 py-1 rounded">Sudah diambil</button>`;
+      return '';
+    }
+
     function render() {
       document.body.classList.toggle('staff', role !== 'owner');
       const q = $('q').value.trim().toLowerCase();
-      const colors = { 'Menunggu bayaran': 'bg-yellow-100 text-yellow-800', 'Dibayar': 'bg-green-100 text-green-800', 'Siap': 'bg-blue-100 text-blue-800' };
+      const colors = { 'Menunggu bayaran': 'bg-yellow-100 text-yellow-800', 'Dibayar': 'bg-green-100 text-green-800', 'Siap': 'bg-blue-100 text-blue-800', 'Diambil': 'bg-gray-800 text-white' };
+      const label = { 'Diambil': '✔ Selesai (sudah diambil)' };
+      // Pekerja hanya nampak pesanan yang sudah disahkan bayaran dan belum diambil
+      const visible = o => role === 'owner' || o.status === 'Dibayar' || o.status === 'Siap';
       const rows = orders.filter(o => focusId ? o.id === focusId
-        : (!q || [o.name, o.phone, o.orderNo].join(' ').toLowerCase().includes(q)));
+        : visible(o) && (!q || [o.name, o.phone, o.orderNo].join(' ').toLowerCase().includes(q)));
+
       $('list').innerHTML = rows.length ? rows.map(o => `
         <div class="bg-white rounded-lg shadow border p-3 text-sm">
           <div class="flex flex-wrap justify-between gap-2">
@@ -118,7 +133,7 @@
               <span class="ml-2 font-medium">${esc(o.name)}</span>
               <a class="ml-2 text-blue-600" href="https://wa.me/${esc(wa(o.phone))}" target="_blank" rel="noopener">${esc(o.phone)}</a>
             </div>
-            <span class="px-2 py-1 rounded text-xs font-bold ${colors[o.status] || ''}">${esc(o.status)}</span>
+            <span class="px-2 py-1 rounded text-xs font-bold ${colors[o.status] || ''}">${esc(label[o.status] || o.status)}</span>
           </div>
           <p class="text-gray-600 mt-1">${esc(o.mode)} - ${esc(o.info)} | Bayaran: ${esc(o.payment)} | ${esc(new Date(o.time).toLocaleString('ms-MY'))}</p>
           <ul class="mt-2 list-disc ml-5">
@@ -127,11 +142,7 @@
           ${o.note ? `<p class="mt-1 text-gray-700">Nota: ${esc(o.note)}</p>` : ''}
           <div class="flex flex-wrap justify-between items-center mt-2 gap-2">
             <b>RM ${Number(o.total).toFixed(2)}</b>
-            <div class="flex gap-2">
-              <button onclick="setStatus('${esc(o.id)}','Dibayar')" class="owner-only bg-green-600 text-white px-3 py-1 rounded">Sah bayaran</button>
-              <a href="https://wa.me/${esc(wa(o.phone))}?text=${encodeURIComponent('Bayaran diterima. No order anda: ' + o.orderNo + '. Terima kasih!')}" target="_blank" rel="noopener" onclick="setStatus('${esc(o.id)}','Dibayar')" class="owner-only bg-emerald-700 text-white px-3 py-1 rounded">Sah &amp; hantar no order</a>
-              <button onclick="setStatus('${esc(o.id)}','Siap')" class="bg-blue-600 text-white px-3 py-1 rounded">Siap</button>
-            </div>
+            <div class="flex gap-2">${actions(o)}</div>
           </div>
         </div>`).join('') : '<p class="text-gray-500">Tiada pesanan.</p>';
 
@@ -139,8 +150,9 @@
         const o = rows[0];
         const big = !o ? '<div class="rounded-xl p-4 text-center text-xl font-black bg-gray-300">Pesanan tidak dijumpai</div>'
           : o.status === 'Menunggu bayaran' ? '<div class="rounded-xl p-5 text-center text-3xl font-black bg-red-600 text-white">❌ BELUM BAYAR</div>'
-          : o.status === 'Dibayar' ? '<div class="rounded-xl p-5 text-center text-3xl font-black bg-green-600 text-white">✅ SUDAH BAYAR</div>'
-          : '<div class="rounded-xl p-5 text-center text-3xl font-black bg-blue-600 text-white">✔ SUDAH SIAP</div>';
+          : o.status === 'Dibayar' ? '<div class="rounded-xl p-5 text-center text-3xl font-black bg-green-600 text-white">✅ SUDAH BAYAR<br><span class="text-lg">Belum siap</span></div>'
+          : o.status === 'Siap' ? '<div class="rounded-xl p-5 text-center text-3xl font-black bg-blue-600 text-white">✔ SIAP - SILA SERAH</div>'
+          : '<div class="rounded-xl p-5 text-center text-3xl font-black bg-gray-800 text-white">⚠️ SUDAH DIAMBIL</div>';
         $('list').insertAdjacentHTML('afterbegin', big + '<a href="admin.html" class="block text-center text-sm text-blue-600 underline">Papar semua pesanan</a>');
       }
     }
